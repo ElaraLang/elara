@@ -16,7 +16,7 @@ import Effectful.FileSystem (FileSystem, runFileSystem)
 import Effectful.Process (Process, runProcess)
 import Effectful.Temporary (Temporary, runTemporary)
 import Effectful.Writer.Static.Local (Writer, runWriter)
-import Error.Diagnose (TabSize (..), WithUnicode (..), defaultStyle, printDiagnostic')
+import Error.Diagnose (TabSize (..), WithUnicode (..), printDiagnostic')
 import OptEnvConf
 import System.CPUTime
 import System.IO (hSetEncoding, utf8)
@@ -28,7 +28,7 @@ import Elara.Data.Pretty
 import Elara.Data.Unique (resetGlobalUniqueSupply)
 import Elara.Data.Unique.Effect (uniqueGenToGlobalIO)
 import Elara.Error
-import Elara.Error.Diagnose (reportsToDiagnostic)
+import Elara.Error.Diagnose (diagnoseStyle, reportsToDiagnostic)
 import Elara.JVM.Run (runJVMOutput)
 import Elara.Pipeline (runLogToStdoutAndFile)
 import Elara.Settings (CompilerSettings (..), DumpTarget (..))
@@ -258,7 +258,7 @@ runReporting action = do
 
     unless (null reports) $ do
         diag <- reportsToDiagnostic reports
-        printDiagnostic' stdout WithUnicode (TabSize 4) defaultStyle diag
+        printDiagnostic' stdout WithUnicode (TabSize 4) diagnoseStyle diag
 
     pure mResult
 

@@ -127,6 +127,7 @@ tests:
       - megaparsec
       - neat-interpolation >=0.5.1.4 && <0.6
       - prettyprinter
+      - prettyprinter-ansi-terminal
       - process
       - relude
       - sydtest >=0.18.0.0 && <0.34
