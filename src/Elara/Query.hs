@@ -32,7 +32,6 @@ import Elara.Core (CoreBind, DataCon, TyCon)
 import Elara.Core.Module (CoreModule)
 import Elara.Data.Kind (KindVar)
 import Elara.Lexer.Token
-import Elara.ModuleIndex (ModuleIndex)
 import Elara.Query.Effects
 import Elara.Query.TH
 import Elara.ReadFile (FileContents)
@@ -91,8 +90,6 @@ data Query a where
     GetCompilerSettings :: Query CompilerSettings
     -- | Query to get all the required input files to be passed to the compiler
     InputFiles :: Query (HashSet FilePath)
-    -- | Query to get the module index (bidirectional mapping between file paths and module names)
-    ModuleIndex :: Query ModuleIndex
     -- | Query to get the contents of a specific file
     GetFileContents :: FilePath -> Query FileContents
     -- | Query to get the file path of a module

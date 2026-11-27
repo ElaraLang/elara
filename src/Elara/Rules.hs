@@ -4,19 +4,14 @@
 
 module Elara.Rules where
 
-import System.FilePath (takeDirectory, (</>))
-
-import Data.Text qualified as Text
-
 import Elara.AST.Module (Module (..), Module' (..))
-import Elara.AST.Name (ModuleName (..))
 import Elara.AST.Region (unlocated)
 import Elara.Core.LiftClosures (runGetClosureLiftedModuleQuery)
 import Elara.CoreToCore (runGetANFCoreModuleQuery, runGetFinalisedCoreModuleQuery, runGetOptimisedCoreModuleQuery)
 import Elara.Desugar (getDesugaredModule)
 import Elara.Error (throwElaraError)
 import Elara.Lexer.Reader (getLexedFile)
-import Elara.ModuleIndex (ModuleEntry (..), buildModuleIndex)
+import Elara.ModuleResolution (findModuleFiles, searchPaths)
 import Elara.Parse (getParsedFileQuery, getParsedModuleQuery)
 import Elara.Query
 import Elara.ReadFile (ModulePathError (..), getInputFiles, runGetFileContentsQuery)
@@ -27,14 +22,12 @@ import Elara.ToCore (runGetCoreModuleQuery, runGetDataConQuery, runGetTyConQuery
 import Elara.TypeInfer (runGetTypeAliasQuery, runInferSCCQuery, runKindOfQuery, runTypeCheckedDeclarationQuery, runTypeCheckedExprQuery, runTypeOfQuery)
 
 import Elara.JVM.Query qualified
-import Elara.ModuleIndex qualified as ModuleIndex
 import Rock qualified
 
 rules :: HasCallStack => CompilerSettings -> Rock.Rules Query
 rules compilerSettings key = case key of
     GetCompilerSettings -> pure compilerSettings
     InputFiles -> getInputFiles compilerSettings
-    ModuleIndex -> buildModuleIndex compilerSettings
     GetFileContents fp -> runGetFileContentsQuery fp
     LexedFile fp -> getLexedFile fp
     ParsedFile fp -> getParsedFileQuery fp
@@ -49,31 +42,11 @@ rules compilerSettings key = case key of
         maybeMain <- checkMain
         case maybeMain of
             Just p -> pure p
-            Nothing -> do
-                -- Use the module index for lookup
-                idx <- Rock.fetch Elara.Query.ModuleIndex
-                case ModuleIndex.lookupModule mn idx of
-                    Nothing -> throwElaraError $ ModuleNotFound mn (generateSearchPaths mn)
-                    Just [] -> throwElaraError $ ModuleNotFound mn []
-                    Just [single] -> pure single.entryPath
-                    Just multiple -> throwElaraError $ MultipleModulePaths mn (map (.entryPath) multiple)
-      where
-        -- Generate search paths for error messages
-        generateSearchPaths :: ModuleName -> [FilePath]
-        generateSearchPaths (ModuleName parts) =
-            let sourceDirs = compilerSettings.sourceDirs
-                mainFileDir = case compilerSettings.mainFile of
-                    Just fp -> [takeDirectory fp]
-                    Nothing -> []
-                roots = ordNub $ [compilerSettings.stdlibDir] <> sourceDirs <> mainFileDir
-                hierarchy = Text.intercalate "/" (toList parts)
-                flat = Text.intercalate "." (toList parts)
-                paths =
-                    [ toString hierarchy <> ".elr"
-                    , toString hierarchy </> "mod.elr"
-                    , toString flat <> ".elr"
-                    ]
-             in ordNub [root </> path | root <- roots, path <- paths]
+            Nothing ->
+                findModuleFiles compilerSettings mn >>= \case
+                    [] -> throwElaraError $ ModuleNotFound mn (searchPaths compilerSettings mn)
+                    [single] -> pure single
+                    multiple -> throwElaraError $ MultipleModulePaths mn multiple
     ParsedModule mn -> getParsedModuleQuery mn
     DesugaredModule mn -> getDesugaredModule mn
     ModuleByName @ast mn -> getModuleByName @ast mn

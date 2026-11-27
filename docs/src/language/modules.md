@@ -15,7 +15,7 @@ When resolving a module name like `Data.List`, the compiler looks for correspond
 
 ## Module Resolution
 
-To resolve a module named `A.B.C`, the compiler searches the source roots for the following files (in order of preference):
+To resolve a module named `A.B.C`, the compiler searches every source root for the following files, ignoring case. The source roots are the standard library location, any `--source-dirs`, and the directory of the main file. If more than one file matches, the import is ambiguous and an error is reported.
 
 1.  **Nested**: `root/A/B/C.elr`
 2.  **Rust-style**: `root/A/B/C/mod.elr`

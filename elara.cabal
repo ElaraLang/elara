@@ -128,7 +128,7 @@ library
       Elara.LSP.Markdown
       Elara.LSP.Position
       Elara.LSP.Utils
-      Elara.ModuleIndex
+      Elara.ModuleResolution
       Elara.Parse
       Elara.Parse.Annotation
       Elara.Parse.Combinators
@@ -381,6 +381,7 @@ test-suite elara-test
       LiftClosures
       Logging
       LSP
+      ModuleResolution
       Normalise
       Orphans
       Parse

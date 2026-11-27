@@ -1,9 +1,9 @@
-module Elara.ReadFile (FileContents (FileContents, fileContents), ReadFileError, ModulePathError (..), runGetFileContentsQuery, getInputFiles, findElaraFiles) where
+module Elara.ReadFile (FileContents (FileContents, fileContents), ReadFileError, ModulePathError (..), runGetFileContentsQuery, getInputFiles) where
 
 import Effectful (Eff, (:>))
 import Effectful.Error.Static (Error)
 import Effectful.FileSystem (FileSystem, listDirectory)
-import System.FilePath (takeExtension, (</>))
+import System.FilePath ((</>))
 
 import Data.HashSet qualified as HashSet
 import Effectful.FileSystem qualified as Eff
@@ -61,27 +61,6 @@ getInputFiles settings = do
     let source = fromMaybe "source.elr" settings.mainFile
 
     pure $ HashSet.fromList (stdlib <> [source])
-
-findElaraFiles :: FileSystem :> es => [FilePath] -> Eff es [FilePath]
-findElaraFiles roots = concat <$> traverse findElaraFiles' roots
-
-findElaraFiles' :: FileSystem :> es => FilePath -> Eff es [FilePath]
-findElaraFiles' root = do
-    exists <- Eff.doesDirectoryExist root
-    if not exists
-        then pure []
-        else do
-            items <- Eff.listDirectory root
-            paths <- for items $ \item -> do
-                let path = root </> item
-                isDir <- Eff.doesDirectoryExist path
-                if isDir
-                    then findElaraFiles' path
-                    else
-                        if takeExtension path == ".elr"
-                            then pure [path]
-                            else pure []
-            pure $ concat paths
 
 runGetFileContentsQuery ::
     ( FileSystem :> es

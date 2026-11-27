@@ -7,6 +7,7 @@ import LSP qualified
 import Lex qualified
 import LiftClosures qualified
 import Logging qualified
+import ModuleResolution qualified
 import Parse qualified
 import Shunt qualified
 import Stdlib qualified
@@ -29,4 +30,5 @@ spec = do
     describe "Golden Test" Golden.spec
     describe "Logging Test" Logging.spec
     describe "LSP Test" LSP.spec
+    describe "Module resolution" ModuleResolution.spec
     describe "Stdlib Test" Stdlib.spec

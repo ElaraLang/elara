@@ -42,7 +42,6 @@ This diagram shows a real example of the flow of queries during the execution of
 "ModuleByName" -> "DesugaredModule"
 "ModuleByName" -> "GetOpInfo"
 "ModuleByName" -> "RenamedModule"
-"ModulePath" -> "ModuleIndex"
 "ModulePath" -> "ParsedFile"
 "ParsedFile" -> "GetFileContents"
 "ParsedFile" -> "LexedFile"
