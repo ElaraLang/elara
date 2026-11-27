@@ -167,6 +167,7 @@ library
       Elara.Shunt
       Elara.Shunt.Error
       Elara.Shunt.Operator
+      Elara.SourceFiles
       Elara.Stdlib
       Elara.ToCore
       Elara.ToCore.Match

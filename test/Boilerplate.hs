@@ -61,6 +61,7 @@ import Elara.Rename.State (RenameState (..))
 import Elara.Shunt (OpLookup, fixExpr)
 import Elara.Shunt.Error (ShuntError, ShuntWarning)
 import Elara.Shunt.Operator
+import Elara.SourceFiles (SourceFiles, runSourceFiles)
 import Elara.TypeInfer.Environment
 import Elara.TypeInfer.Type
 import Region (qualifiedTest, testLocated, testRegion)
@@ -116,7 +117,7 @@ loadShuntedExprIO source = finaliseEffects $ loadShuntedExpr' source
 -- | Run effects needed for query-based tests
 runQueryEffects ::
     IOE :> r =>
-    Eff (Rock.Rock Elara.Query.Query : FileSystem : UniqueGen : StructuredDebug : r) a ->
+    Eff (Rock.Rock Elara.Query.Query : SourceFiles : FileSystem : UniqueGen : StructuredDebug : r) a ->
     Eff r a
 runQueryEffects eff = do
     startedVar <- liftIO $ newMVar DHashMap.empty
@@ -124,6 +125,7 @@ runQueryEffects eff = do
     ignoreStructuredDebug
         . uniqueGenToGlobalIO
         . runFileSystem
+        . runSourceFiles mempty
         . Rock.runRock (Rock.Memo.memoiseWithCycleDetection startedVar depsVar testRules)
         $ eff
 

@@ -5,14 +5,22 @@ module Elara.ModuleResolution (
 ) where
 
 import Effectful (Eff, (:>))
-import Effectful.FileSystem (FileSystem, doesDirectoryExist, doesFileExist, listDirectory, makeAbsolute)
-import System.FilePath (joinPath, normalise, splitDirectories, takeDirectory, (<.>), (</>))
+import Relude.Extra.Tuple (traverseToFst)
+import System.FilePath (joinPath, splitDirectories, takeDirectory, (<.>), (</>))
 
 import Data.Text qualified as Text
 
 import Elara.AST.Name (ModuleName (..))
-import Elara.Data.Pretty
 import Elara.Settings (CompilerSettings (..))
+import Elara.SourceFiles (
+    SourceFiles,
+    SourcePath (..),
+    appendSourcePath,
+    canonicalSourcePath,
+    doesSourceDirectoryExist,
+    doesSourceFileExist,
+    listSourceDirectory,
+ )
 
 -- | The directories that modules are looked for in
 sourceRoots :: CompilerSettings -> [FilePath]
@@ -45,18 +53,17 @@ More than one value returned from this means the module resolution is ambiguous.
 
 Resulting paths are spelled using the 'sourceRoots' as given (i.e. not changing capitalisation), followed by the names as they are on disk.
 -}
-findModuleFiles :: FileSystem :> es => CompilerSettings -> ModuleName -> Eff es [FilePath]
+findModuleFiles :: SourceFiles :> es => CompilerSettings -> ModuleName -> Eff es [SourcePath]
 findModuleFiles settings name = do
-    roots <- distinct (sourceRoots settings)
+    roots <- distinct (SourcePath <$> sourceRoots settings)
     foundPaths <- for (liftA2 (,) roots (relativePaths name)) $ \(root, path) -> do
         findIgnoringCase root (splitDirectories path)
     distinct (concat foundPaths)
 
--- | Remove paths that refer to the same absolute file as an earlier one in the list, based on 'normalise'-ing and 'makeAbsolute'-ing the paths.
-distinct :: FileSystem :> es => [FilePath] -> Eff es [FilePath]
+-- | Remove paths that refer to the same absolute file as an earlier one in the list, based on 'canonicalSourcePath'.
+distinct :: SourceFiles :> es => [SourcePath] -> Eff es [SourcePath]
 distinct paths = do
-    keyed <- for paths $
-        \path -> (,path) . normalise <$> makeAbsolute path
+    keyed <- for paths (traverseToFst canonicalSourcePath)
     pure (snd <$> ordNubOn fst keyed)
 
 {- | Find the files under a path that match the remaining segments, ignoring case.
@@ -65,15 +72,15 @@ For example, @findIgnoringCase "src" ["A", "B.elr"]@ can return @["src\/a\/b.elr
 as the first argument is only used as given.
 -}
 findIgnoringCase ::
-    FileSystem :> es =>
-    FilePath -> [FilePath] -> Eff es [FilePath]
+    SourceFiles :> es =>
+    SourcePath -> [FilePath] -> Eff es [SourcePath]
 findIgnoringCase path [] = do
-    isFile <- doesFileExist path
+    isFile <- doesSourceFileExist path
     pure (guard isFile $> path)
 findIgnoringCase directory (segment : rest) = do
-    exists <- doesDirectoryExist directory
-    entries <- if exists then listDirectory directory else pure []
-    concat <$> traverse (\entry -> findIgnoringCase (directory </> entry) rest) (sort (filter matches entries))
+    exists <- doesSourceDirectoryExist directory
+    entries <- if exists then listSourceDirectory directory else pure []
+    concat <$> traverse (\entry -> findIgnoringCase (appendSourcePath directory entry) rest) (sort (filter matches entries))
   where
     matches entry = fold entry == fold segment
     fold = Text.toCaseFold . toText

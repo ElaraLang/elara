@@ -11,6 +11,7 @@ import Elara.AST.Name (ModuleName (..))
 import Elara.Logging (ignoreStructuredDebug)
 import Elara.ModuleResolution (findModuleFiles)
 import Elara.Settings (CompilerSettings (..), defaultSettings)
+import Elara.SourceFiles (SourcePath (..), runSourceFiles)
 
 spec :: Spec
 spec = do
@@ -39,21 +40,21 @@ spec = do
         it "are all searched" $
             withFiles ["one/B.elr", "two/B.elr"] $ \dir -> do
                 found <- find defaultSettings{stdlibDir = dir </> "one", sourceDirs = [dir </> "two"]} b
-                found <=> [dir </> "one" </> "B.elr", dir </> "two" </> "B.elr"]
+                found <=> map SourcePath [dir </> "one" </> "B.elr", dir </> "two" </> "B.elr"]
         it "are only searched once, however they are spelled" $
             withFiles ["B.elr"] $ \dir -> do
                 found <- find defaultSettings{stdlibDir = dir, sourceDirs = [dir </> "."], mainFile = Just (dir </> "Main.elr")} b
-                found <=> [dir </> "B.elr"]
+                found <=> [SourcePath (dir </> "B.elr")]
   where
     find settings name =
-        runEff . runFileSystem $
+        runEff . runFileSystem . runSourceFiles mempty $
             ignoreStructuredDebug $
                 findModuleFiles settings name
 
     resolves files name expected =
         withFiles files $ \dir -> do
             found <- find defaultSettings{stdlibDir = dir </> "no-stdlib", mainFile = Just (dir </> "Main.elr")} name
-            found <=> map (dir </>) expected
+            found <=> map (SourcePath . (dir </>)) expected
 
 withFiles :: [FilePath] -> (FilePath -> IO a) -> IO a
 withFiles files act = runEff . runFileSystem . runTemporary $ withSystemTempDirectory "elara-modules" $ \dir -> do

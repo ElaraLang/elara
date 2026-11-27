@@ -136,7 +136,7 @@ insertSnapshot st uri snapshot = liftIO (modifyIORef' st.snapshots (Map.insert u
 checkAndPublish :: ServerState -> LSP.NormalizedUri -> LSP.LspM () ()
 checkAndPublish st uri = whenJust (LSP.uriToFilePath (LSP.fromNormalizedUri uri)) $ \file -> do
     path <- liftIO (normalise <$> makeAbsolute file)
-    snapshot <- liftIO (checkDocument st.baseSettings path)
+    snapshot <- liftIO (checkDocument st.baseSettings mempty path)
 
     -- errors can point into other files (imported modules), and we need their text to turn those into ranges
     let blockerReports =

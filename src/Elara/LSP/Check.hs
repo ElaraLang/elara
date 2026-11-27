@@ -21,6 +21,7 @@ import Elara.Error (ElaraError, ElaraReport, ElaraWarning, dedupeReports, diagno
 import Elara.LSP.Diagnostics (reportPrimaryFile)
 import Elara.ReadFile (FileContents (fileContents))
 import Elara.Settings (CompilerSettings (..))
+import Elara.SourceFiles (SourceFileOverlay, SourcePath (..))
 
 import Elara qualified
 import Elara.Query qualified as Query
@@ -29,7 +30,7 @@ import Rock qualified
 -- | Everything we learned from compiling one file
 data FileSnapshot = FileSnapshot
     { snapshotPath :: FilePath
-    -- ^ The absolute path of the file, which should also the path used in every 'SourceRegion' inside the file
+    -- ^ The path of the file as given to 'checkDocument', which should be canonicalised
     , snapshotText :: Text
     -- ^ The textual contents of the file
     , snapshotReports :: [ElaraReport]
@@ -50,8 +51,13 @@ ownReports snapshot =
         (snapshotReports snapshot)
 
 -- | Compile one file and everything it imports and collect the results.
-checkDocument :: CompilerSettings -> FilePath -> IO FileSnapshot
-checkDocument base path = toSnapshot path <$> compileDocument settings path
+checkDocument ::
+    CompilerSettings ->
+    SourceFileOverlay ->
+    -- | The path of the file to check, which should be canonicalised
+    FilePath ->
+    IO FileSnapshot
+checkDocument base overlay path = toSnapshot path <$> compileDocument settings overlay path
   where
     settings = base{mainFile = Just path, dumpTargets = mempty}
 
@@ -80,26 +86,26 @@ tryElara = firstF snd . tryError @ElaraError
 {- | Run the compiler on a document, storing any 'ElaraError's in the resultant 'CompileResult'.
 Other errors/exceptions are passed to the caller to deal with.
 -}
-compileDocument :: CompilerSettings -> FilePath -> IO CompileResult
-compileDocument settings path = do
+compileDocument :: CompilerSettings -> SourceFileOverlay -> FilePath -> IO CompileResult
+compileDocument settings overlay path = do
     (result, warnings) <-
         runEff $
             runWriter @[ElaraWarning] $
                 runErrorNoCallStack @ElaraError $
                     runLogAction @_ @(Doc Ann) (LogAction (const pass)) $
-                        Elara.withCompilerEnv settings compile
+                        Elara.withCompilerEnvWithOverlay overlay settings compile
     pure $ case result of
         Left escapedElaraError -> failed warnings escapedElaraError
         Right compiled -> compiled{compiledWarnings = warnings}
   where
     compile = do
-        parsed <- tryElara (Rock.fetch (Query.ParsedFile path))
+        parsed <- tryElara (Rock.fetch (Query.ParsedFile (SourcePath path)))
         outcome <- case parsed of
             Left parseError -> pure (ParseFailed parseError)
             Right ast@(Module _ m) -> do
                 typed <- tryElara (Rock.fetch (Query.ModuleByName @Typed (m.moduleName ^. unlocated)))
                 pure (either (TypeCheckFailed ast) (Checked ast) typed)
-        text <- either (const "") fileContents <$> tryElara (Rock.fetch (Query.GetFileContents path))
+        text <- either (const "") fileContents <$> tryElara (Rock.fetch (Query.GetFileContents (SourcePath path)))
         pure CompileResult{compiledText = text, compiledWarnings = [], compiledOutcome = outcome}
 
     failed warnings err = CompileResult{compiledText = "", compiledWarnings = warnings, compiledOutcome = CompilerFailed err}

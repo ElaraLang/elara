@@ -3,11 +3,13 @@
 module LSP (spec) where
 
 import Effectful (runEff)
+import Effectful.FileSystem (createDirectoryLink, doesFileExist, runFileSystem)
 import Effectful.Temporary (runTemporary, withSystemTempDirectory)
 import Hedgehog (Gen, annotateShow, assert, forAll, property, (===))
 import NeatInterpolation (text)
 import Prettyprinter (Doc, hardline, (<+>))
 import System.FilePath ((</>))
+import System.Info (arch)
 import Test.Syd (Spec, describe, it)
 import Test.Syd.Hedgehog ()
 
@@ -26,6 +28,7 @@ import Elara.LSP.Check (FileSnapshot (..), checkDocument)
 import Elara.LSP.Markdown (docToMarkdown)
 import Elara.LSP.Position
 import Elara.Settings (CompilerSettings (..), defaultSettings)
+import Elara.SourceFiles (SourcePath (..))
 
 import Elara.Data.Pretty.Styles qualified as Style
 
@@ -35,6 +38,7 @@ spec = do
         examples
         properties
     describe "Checking documents" checking
+    describe "Unsaved contents" overlays
     describe "Rendering documents as Markdown" markdown
 
 -- | Characters of a variety of UTF-16 widths
@@ -194,7 +198,7 @@ withProject files act = runEff . runTemporary $ withSystemTempDirectory "elara-l
 -- | The diagnostics that the editor would be given for one file of a project.
 diagnosticsFor :: FilePath -> [FilePath] -> FilePath -> IO (FileSnapshot, [LSP.Diagnostic])
 diagnosticsFor projectDir allFiles file = do
-    snapshot <- checkDocument defaultSettings{stdlibDir = "stdlib", sourceDirs = [projectDir]} (projectDir </> file)
+    snapshot <- checkDocument defaultSettings{stdlibDir = "stdlib", sourceDirs = [projectDir]} mempty (projectDir </> file)
     texts <- for allFiles $ \name -> (projectDir </> name,) . decodeUtf8 <$> readFileBS (projectDir </> name)
     pure (snapshot, snapshotDiagnostics (`Map.lookup` Map.fromList texts) snapshot)
 
@@ -285,6 +289,114 @@ checking = do
             withProject [brokenB, mainNotUsing] $ \dir -> do
                 (_, diagnostics) <- diagnosticsFor dir files "Main.elr"
                 diagnostics <=> []
+
+overlays :: Spec
+overlays = do
+    let path = "/virtual/Main.elr"
+        check source = do
+            snapshot <- checkDocument defaultSettings{stdlibDir = "stdlib"} (one (SourcePath path, source)) path
+            pure (map (\d -> (d._code, d._range._start._line)) (snapshotDiagnostics (const (Just source)) snapshot))
+
+    it "are checked, even if the file isn't on disk" $ do
+        diagnostics <-
+            check
+                """
+                import Elara.Prim
+                import Prelude
+
+                let main = println (1 + "x")
+                """
+        diagnostics <=> [(Just (LSP.InR "E3011"), 3)]
+    it "have no diagnostics when they are correct" $ do
+        diagnostics <-
+            check
+                """
+                import Elara.Prim
+                import Prelude
+
+                let main = println "x"
+                """
+        diagnostics <=> []
+
+    for_ [("is used instead of the disk for imported modules", const []), ("is found however the source root is spelled", \dir -> [dir </> "."])] $ \(label, extraRoots) ->
+        it label $
+            withProject [("Main.elr", importsB), ("B.elr", brokenB)] $ \dir -> do
+                let settings = defaultSettings{stdlibDir = "stdlib", sourceDirs = extraRoots dir}
+                    unsaved = one (SourcePath (dir </> "B.elr"), fixedB)
+                snapshot <- checkDocument settings unsaved (dir </> "Main.elr")
+                map (._message) (snapshotDiagnostics (const Nothing) snapshot) <=> []
+
+    describe "a file that has never been saved" $ do
+        let checkUnsaved main file imported = withProject [("Main.elr", main)] $ \dir -> do
+                snapshot <- checkDocument defaultSettings{stdlibDir = "stdlib"} (one (SourcePath (dir </> file), imported)) (dir </> "Main.elr")
+                map (._message) (snapshotDiagnostics (const Nothing) snapshot) <=> []
+
+        it "can be imported" $
+            checkUnsaved
+                importsB
+                "B.elr"
+                fixedB
+        it "can be imported from a directory that isn't on disk" $
+            checkUnsaved
+                """
+                import A.B
+                import Elara.Prim
+                import Prelude
+
+                let main = println A.B.f
+                """
+                ("A" </> "B.elr")
+                """
+                module A.B
+                import Elara.Prim
+                import Prelude
+
+                let f = "fine"
+                """
+
+    describe "a buffer whose path is spelled differently from the import" $ do
+        let checkSpelled setUp = withProject [("Main.elr", importsB), ("B.elr", brokenB)] $ \dir -> do
+                spelled <- setUp dir
+                for_ spelled $ \path' -> do
+                    snapshot <- checkDocument defaultSettings{stdlibDir = "stdlib"} (one (SourcePath path', fixedB)) (dir </> "Main.elr")
+                    map (._message) (snapshotDiagnostics (const Nothing) snapshot) <=> []
+
+        unless (arch == "wasm32") $ -- canonicalisation on wasm doesn't resolve capitalisation, so this ends up being ambiguous
+            it "is used when the letter case differs, if the file system ignores case" $
+                checkSpelled $ \dir -> do
+                    ignoresCase <- runEff . runFileSystem $ doesFileExist (dir </> "b.elr")
+                    pure (guard ignoresCase $> (dir </> "b.elr"))
+
+        unless (arch == "wasm32") $ -- no symlinks
+            it "is used when it goes through a symlink" $
+                checkSpelled $ \dir -> do
+                    runEff . runFileSystem $ createDirectoryLink dir (dir </> "link")
+                    pure (Just (dir </> "link" </> "B.elr"))
+  where
+    importsB =
+        """
+        import B
+        import Elara.Prim
+        import Prelude
+
+        let main = println B.f
+        """
+    brokenB =
+        """
+        module B
+        import Elara.Prim
+        import Prelude
+
+        let f = 1 + "x"
+        """
+    fixedB =
+        """
+        module B
+        import Elara.Prim
+        import Prelude
+
+        let f = "fine"
+        """
 
 markdown :: Spec
 markdown = do

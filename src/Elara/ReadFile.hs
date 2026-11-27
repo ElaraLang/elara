@@ -2,17 +2,14 @@ module Elara.ReadFile (FileContents (FileContents, fileContents), ReadFileError,
 
 import Effectful (Eff, (:>))
 import Effectful.Error.Static (Error)
-import Effectful.FileSystem (FileSystem, listDirectory)
-import System.FilePath ((</>))
 
 import Data.HashSet qualified as HashSet
-import Effectful.FileSystem qualified as Eff
-import Effectful.FileSystem.IO.ByteString qualified as Eff
 
 import Elara.AST.Name (ModuleName)
 import Elara.Data.Pretty
 import Elara.Error
 import Elara.Settings
+import Elara.SourceFiles
 import Print (showPretty)
 
 import Elara.Data.Pretty.Styles qualified as Style
@@ -55,26 +52,24 @@ instance Pretty ReadFileError where
 instance Pretty ModulePathError where
     pretty = diagnosticMessage
 
-getInputFiles :: FileSystem :> es => CompilerSettings -> Eff es (HashSet FilePath)
+getInputFiles :: SourceFiles :> es => CompilerSettings -> Eff es (HashSet SourcePath)
 getInputFiles settings = do
-    stdlib <- fmap (settings.stdlibDir </>) <$> listDirectory settings.stdlibDir
-    let source = fromMaybe "source.elr" settings.mainFile
+    let stdlibDir = SourcePath settings.stdlibDir
+    stdlib <- fmap (appendSourcePath stdlibDir) <$> listSourceDirectory stdlibDir
+    let source = SourcePath (fromMaybe "source.elr" settings.mainFile)
 
     pure $ HashSet.fromList (stdlib <> [source])
 
 runGetFileContentsQuery ::
-    ( FileSystem :> es
+    ( SourceFiles :> es
     , Error ElaraError :> es
     , HasCallStack
     ) =>
-    FilePath -> Eff es FileContents
-runGetFileContentsQuery fp = do
-    unlessM (Eff.doesFileExist fp) $
-        throwElaraError $
-            FileNotFound fp
-    contents <- Eff.readFile fp
-    let contentsText = decodeUtf8 contents
-    pure $ FileContents fp contentsText
+    SourcePath -> Eff es FileContents
+runGetFileContentsQuery path@(SourcePath fp) =
+    readSource path >>= \case
+        Nothing -> throwElaraError $ FileNotFound fp
+        Just contents -> pure $ FileContents fp contents
 
 data FileContents = FileContents
     { filePath :: !FilePath

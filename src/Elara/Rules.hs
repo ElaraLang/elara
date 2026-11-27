@@ -16,8 +16,9 @@ import Elara.Parse (getParsedFileQuery, getParsedModuleQuery)
 import Elara.Query
 import Elara.ReadFile (ModulePathError (..), getInputFiles, runGetFileContentsQuery)
 import Elara.SCC (buildSCCs, runFreeVarsQuery, runReachableSubgraphQuery)
-import Elara.Settings (CompilerSettings (..), mainFile)
+import Elara.Settings (CompilerSettings (..))
 import Elara.Shunt (runGetOpInfoQuery, runGetOpTableInQuery)
+import Elara.SourceFiles (SourcePath (..))
 import Elara.ToCore (runGetCoreModuleQuery, runGetDataConQuery, runGetTyConQuery)
 import Elara.TypeInfer (runGetTypeAliasQuery, runInferSCCQuery, runKindOfQuery, runTypeCheckedDeclarationQuery, runTypeCheckedExprQuery, runTypeOfQuery)
 
@@ -35,7 +36,8 @@ rules compilerSettings key = case key of
         -- Check main file first (parses main file to check declared name)
         let checkMain = case compilerSettings.mainFile of
                 Nothing -> pure Nothing
-                Just mainPath -> do
+                Just mainFile -> do
+                    let mainPath = SourcePath mainFile
                     Module _ m <- Rock.fetch (Elara.Query.ParsedFile mainPath)
                     pure (if moduleName m ^. unlocated == mn then Just mainPath else Nothing)
 
@@ -46,7 +48,7 @@ rules compilerSettings key = case key of
                 findModuleFiles compilerSettings mn >>= \case
                     [] -> throwElaraError $ ModuleNotFound mn (searchPaths compilerSettings mn)
                     [single] -> pure single
-                    multiple -> throwElaraError $ MultipleModulePaths mn multiple
+                    multiple -> throwElaraError $ MultipleModulePaths mn (map sourceFilePath multiple)
     ParsedModule mn -> getParsedModuleQuery mn
     DesugaredModule mn -> getDesugaredModule mn
     ModuleByName @ast mn -> getModuleByName @ast mn

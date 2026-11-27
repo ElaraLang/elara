@@ -24,6 +24,7 @@ import Elara.Prim.Core
 import Elara.Query.Effects (ConsQueryEffects, QueryEffects)
 import Elara.ReadFile
 import Elara.Settings
+import Elara.SourceFiles (SourcePath (..))
 import Prelude hiding (force)
 
 import Elara.Core qualified as Core
@@ -354,7 +355,7 @@ apply f' a' = case f' of
     VPrimOp Prim.PrimReadFile -> do
         case a' of
             String s -> pure $ IOAction $ do
-                contents <- Rock.fetch (Elara.Query.GetFileContents (toString s))
+                contents <- Rock.fetch (Elara.Query.GetFileContents (SourcePath (toString s)))
                 pure $ String contents.fileContents
             _ -> throwError_ TypeMismatch{expected = "String", actual = a'}
     VPrimOp Prim.PrimIntNegate -> do

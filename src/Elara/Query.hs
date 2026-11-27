@@ -38,6 +38,7 @@ import Elara.ReadFile (FileContents)
 import Elara.SCC.Type (ReachableSubgraph, SCCKey)
 import Elara.Settings (CompilerSettings)
 import Elara.Shunt.Operator (DeclaredFixity, OpTable)
+import Elara.SourceFiles (SourcePath)
 import Elara.TypeInfer.Environment (TypeEnvKey)
 import Elara.TypeInfer.Type (Polytype)
 import Elara.TypeInfer.Unique
@@ -89,17 +90,17 @@ data Query a where
     -- | Query to get the compiler settings
     GetCompilerSettings :: Query CompilerSettings
     -- | Query to get all the required input files to be passed to the compiler
-    InputFiles :: Query (HashSet FilePath)
+    InputFiles :: Query (HashSet SourcePath)
     -- | Query to get the contents of a specific file
-    GetFileContents :: FilePath -> Query FileContents
+    GetFileContents :: SourcePath -> Query FileContents
     -- | Query to get the file path of a module
-    ModulePath :: ModuleName -> Query FilePath
+    ModulePath :: ModuleName -> Query SourcePath
     -- \* Lexing and Parsing Queries
 
     -- | Query to get the lexed tokens of a specific file
-    LexedFile :: FilePath -> Query [Lexeme]
+    LexedFile :: SourcePath -> Query [Lexeme]
     -- | Query to get the parsed module from a file's contents and lexed tokens
-    ParsedFile :: FilePath -> Query (NewModule.Module SourceRegion NewF.Frontend)
+    ParsedFile :: SourcePath -> Query (NewModule.Module SourceRegion NewF.Frontend)
     -- | Query to get a parsed module by module name
     ParsedModule ::
         ModuleName ->
