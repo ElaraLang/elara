@@ -8,6 +8,7 @@ module Elara.SourceFiles (
 
     -- * Overlays
     SourceFileOverlay,
+    overlayFromMap,
 
     -- * The effect
     SourceFiles,
@@ -52,6 +53,11 @@ data SourceFileOverlay
       NullOverlay
     | -- | A real in memory file overlay
       RealOverlay !(HashMap SourcePath Text)
+
+overlayFromMap :: HashMap SourcePath Text -> SourceFileOverlay
+overlayFromMap files
+    | HashMap.null files = NullOverlay
+    | otherwise = RealOverlay files
 
 instance Semigroup SourceFileOverlay where
     RealOverlay m1 <> RealOverlay m2 = RealOverlay (m1 <> m2)

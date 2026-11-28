@@ -7,15 +7,17 @@ module Elara.LSP (
 import Control.Concurrent (forkIO, threadDelay)
 import Control.Concurrent.MVar (modifyMVar, modifyMVar_)
 import Control.Exception.Safe (tryAny, tryIO)
+import Effectful (runEff)
+import Effectful.FileSystem (runFileSystem)
 import Language.LSP.Diagnostics (partitionBySource)
-import System.Directory (makeAbsolute)
-import System.FilePath (normalise)
 
+import Data.HashMap.Strict qualified as HashMap
 import Data.Map.Strict qualified as Map
 import Data.Set qualified as Set
 import Language.LSP.Protocol.Message qualified as LSP
 import Language.LSP.Protocol.Types qualified as LSP
 import Language.LSP.Server qualified as LSP
+import Language.LSP.VFS qualified as VFS
 
 import Elara.Data.Pretty (prettyToUnannotatedText)
 import Elara.Error (ElaraReport (..), ElaraSeverity (..), diagnosticReports)
@@ -25,6 +27,7 @@ import Elara.LSP.Hover (hoverAt)
 import Elara.LSP.Position (zeroLSPRange)
 import Elara.LSP.Utils (maybeToLspInl)
 import Elara.Settings (CompilerSettings (..))
+import Elara.SourceFiles (SourcePath (..), canonicalise, overlayFromMap, readSource, runSourceFiles)
 
 data ServerState = ServerState
     { baseSettings :: CompilerSettings
@@ -42,10 +45,10 @@ data ServerState = ServerState
 -- | Run the language server over stdin/stdout until the client manually quits. Returns the exit code that 'LSP.runServer' returns.
 runLanguageServer :: CompilerSettings -> IO Int
 runLanguageServer settings = do
-    absStdlib <- makeAbsolute settings.stdlibDir
-    absSources <- traverse makeAbsolute settings.sourceDirs
+    stdlib <- canonicalPath settings.stdlibDir
+    sources <- traverse canonicalPath settings.sourceDirs
     st <-
-        ServerState settings{stdlibDir = absStdlib, sourceDirs = absSources}
+        ServerState settings{stdlibDir = stdlib, sourceDirs = sources}
             <$> newMVar Set.empty
             <*> newEmptyMVar
             <*> newIORef Map.empty
@@ -69,7 +72,7 @@ serverDefinition st =
                     Just
                         LSP.TextDocumentSyncOptions
                             { _openClose = Just True
-                            , _change = Just LSP.TextDocumentSyncKind_None
+                            , _change = Just LSP.TextDocumentSyncKind_Incremental
                             , _willSave = Nothing
                             , _willSaveWaitUntil = Nothing
                             , _save = Just (LSP.InR (LSP.SaveOptions (Just False)))
@@ -84,6 +87,9 @@ handlers st =
         , LSP.notificationHandler LSP.SMethod_TextDocumentDidOpen $ -- process on file open
             \(LSP.TNotificationMessage _ _ (LSP.DidOpenTextDocumentParams (LSP.TextDocumentItem uri _ _ _))) ->
                 enqueue st uri
+        , LSP.notificationHandler LSP.SMethod_TextDocumentDidChange $ -- the user started typing, start processing, letting LSP library track the file contents
+            \(LSP.TNotificationMessage _ _ (LSP.DidChangeTextDocumentParams (LSP.VersionedTextDocumentIdentifier uri _) _)) ->
+                enqueue st uri
         , LSP.notificationHandler LSP.SMethod_TextDocumentDidSave $ -- process on file save
             \(LSP.TNotificationMessage _ _ (LSP.DidSaveTextDocumentParams (LSP.TextDocumentIdentifier uri) _)) ->
                 enqueue st uri
@@ -93,6 +99,7 @@ handlers st =
                     liftIO $ modifyMVar_ st.pending (pure . Set.delete (LSP.toNormalizedUri uri))
                     modifyIORef' st.snapshots (Map.delete (LSP.toNormalizedUri uri))
                     publish (LSP.toNormalizedUri uri) []
+                    wakeWorker st -- closing a file means it gets flushed to disk, so update any other documents with the new info
         , LSP.requestHandler LSP.SMethod_TextDocumentHover $ -- on hover, show hover info
             \(LSP.TRequestMessage _ _ _ (LSP.HoverParams (LSP.TextDocumentIdentifier uri) position _)) respond -> do
                 known <- readIORef st.snapshots -- the snapshot should already be present in cache
@@ -106,14 +113,21 @@ handlers st =
 enqueue :: ServerState -> LSP.Uri -> LSP.LspM () ()
 enqueue st uri = do
     liftIO $ modifyMVar_ st.pending (pure . Set.insert (LSP.toNormalizedUri uri))
-    void (tryPutMVar st.wake ())
+    wakeWorker st
 
--- | Checks and published queued documents in 'pending' every 150ms
+wakeWorker :: ServerState -> LSP.LspM () ()
+wakeWorker st = void (tryPutMVar st.wake ())
+
+{- | Checks and publishes documents at most every 150ms (we introduce a debounce to prevent redundant work)
+This first processes any queued documents in 'pending',
+and then any other open document in 'openFiles', since they might import a now-changed doc from 'pending'
+-}
 worker :: ServerState -> LSP.LspM () Void
 worker st = infinitely $ do
     takeMVar st.wake *> liftIO (threadDelay 150_000)
-    uris <- liftIO $ modifyMVar st.pending (\queued -> pure (Set.empty, queued))
-    for_ uris $ \uri -> do
+    queued <- liftIO $ modifyMVar st.pending (\queued -> pure (Set.empty, queued))
+    open <- Map.keysSet <$> openFiles
+    for_ (Set.toList queued <> Set.toList (open Set.\\ queued)) $ \uri -> do
         result <- tryAny (checkAndPublish st uri) -- catch literally any exception, including the compiler crashing
         whenLeft_ result (publishCrash st uri)
 
@@ -132,11 +146,37 @@ whenOpen uri action = whenJustM (LSP.getVirtualFile uri) (const action)
 insertSnapshot :: MonadIO m => ServerState -> LSP.NormalizedUri -> FileSnapshot -> m ()
 insertSnapshot st uri snapshot = liftIO (modifyIORef' st.snapshots (Map.insert uri snapshot))
 
+-- | All the documents that the client currently has open
+openFiles :: LSP.LspM () (Map LSP.NormalizedUri VFS.VirtualFile)
+openFiles = do
+    VFS.VFS entries <- LSP.getVirtualFiles
+    pure $ flip Map.mapMaybe entries $ \case
+        VFS.Open file -> Just file
+        VFS.Closed _ -> Nothing
+
+-- | The canonical path of a possibly in-memory document, if it is a file, otherwise 'Nothing'
+documentPath :: MonadIO m => LSP.NormalizedUri -> m (Maybe FilePath)
+documentPath uri =
+    for (LSP.uriToFilePath (LSP.fromNormalizedUri uri)) (liftIO . canonicalPath)
+
+-- | Canonicalise a 'FilePath' using the 'canonicalise' function for 'SourcePath's
+canonicalPath :: FilePath -> IO FilePath
+canonicalPath = fmap sourceFilePath . runEff . runFileSystem . canonicalise . SourcePath
+
+-- | The contents of the open documents, including any unsaved changes
+openContents :: LSP.LspM () (HashMap SourcePath Text)
+openContents = do
+    files <- Map.toList <$> openFiles
+    contents <- for files $ \(uri, file) ->
+        fmap (\p -> (SourcePath p, VFS.virtualFileText file)) <$> documentPath uri
+    pure (HashMap.fromList (catMaybes contents))
+
 -- | Check a file and publish its result to the client
 checkAndPublish :: ServerState -> LSP.NormalizedUri -> LSP.LspM () ()
-checkAndPublish st uri = whenJust (LSP.uriToFilePath (LSP.fromNormalizedUri uri)) $ \file -> do
-    path <- liftIO (normalise <$> makeAbsolute file)
-    snapshot <- liftIO (checkDocument st.baseSettings mempty path)
+checkAndPublish st uri = whenJustM (documentPath uri) $ \path -> do
+    unsavedContents <- openContents
+    let overlay = overlayFromMap unsavedContents
+    snapshot <- liftIO (checkDocument st.baseSettings overlay path)
 
     -- errors can point into other files (imported modules), and we need their text to turn those into ranges
     let blockerReports =
@@ -146,14 +186,16 @@ checkAndPublish st uri = whenJust (LSP.uriToFilePath (LSP.fromNormalizedUri uri)
             -- any _other_ file paths mentioned in the error
             filter (/= path) (ordNub (concatMap reportFiles (snapshot.snapshotReports <> blockerReports)))
 
-    -- the textual contents of the 'otherFiles', where possible to read
-    otherTexts <- fmap (Map.fromList . catMaybes) $ for otherFiles $ \otherFilePath ->
-        fmap (\bytes -> (otherFilePath, decodeUtf8 bytes)) . rightToMaybe <$> tryIO (readFileBS otherFilePath)
+    -- the textual contents of the 'otherFiles' as the compiler sees them
+    otherTexts <- liftIO . runEff . runFileSystem . runSourceFiles overlay $
+        fmap (HashMap.fromList . catMaybes) . for otherFiles $ \otherFilePath -> do
+            text <- tryIO (readSource (SourcePath otherFilePath))
+            pure ((otherFilePath,) <$> fromRight Nothing text)
 
     let readFile' other =
             if other == path
                 then Just snapshot.snapshotText
-                else Map.lookup other otherTexts
+                else HashMap.lookup other otherTexts
 
     -- force the info here so that any exceptions are caught by the worker's tryAny, rather than being thrown during later communication to the client
     diagnostics <- evaluateNF (snapshotDiagnostics readFile' snapshot)
