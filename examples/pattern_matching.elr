@@ -22,6 +22,6 @@ let main =
     let c = Circle 5
     let r = Rectangle 4 6
     let s = Square 3
-    println ("Area of Circle (radius 5): " ++ toString (area c)) >>
-    println ("Area of Rectangle (4x6): " ++ toString (area r)) >>
+    println ("Area of Circle (radius 5): " ++ toString (area c))
+    println ("Area of Rectangle (4x6): " ++ toString (area r))
     println ("Area of Square (side 3): " ++ toString (area s))
