@@ -51,6 +51,7 @@ export default defineConfig({
       plugins: [
         codeblocks({
           notation: { comments: { elara: ['--', '/- -/'] } },
+          apiLinks: false,
           fileIcons: { files: { '.elr': 'elara' }, icons: { elara: elaraIcon } },
         }),
         starlightLinksValidator({ exclude: ['/haddock/', '/haddock/**'] }),
