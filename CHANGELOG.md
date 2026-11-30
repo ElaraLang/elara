@@ -9,6 +9,7 @@ As such, breaking changes may occur between minor versions until a stable releas
 
 ### 🚀 Features
 
+- *(examples)* Add simple shapes example - ([ce9a730](https://github.com/ElaraLang/elara/commit/ce9a73099b05c65a06abb83f117d12d1ed10cf48)) 
 - *(grammar)* Add script to generate a TextMate grammar for Elara - ([1683648](https://github.com/ElaraLang/elara/commit/16836484939fc294d2b6ea9e4247eacdc4d5cc8c)) 
 - *(lexer)* Place layout break tokens at the end of the last real token - ([4423c1a](https://github.com/ElaraLang/elara/commit/4423c1a566c577abc901516c983787100d52a984)) 
 - *(lexer)* Stop closing open layout blocks at end of input - ([310d9da](https://github.com/ElaraLang/elara/commit/310d9dacbaf3bcbb6b19f5f4c6e5998af6a1f6e4)) 
@@ -30,10 +31,13 @@ As such, breaking changes may occur between minor versions until a stable releas
 
 ### 🐛 Bug Fixes
 
+- *(cli)* Exit with a failure code when compilation fails - ([f09990a](https://github.com/ElaraLang/elara/commit/f09990a5a36b2dfacb52b85ff8785e86d77d30dc)) 
+- *(cli)* Print compiler messages to stderr - ([aa14f90](https://github.com/ElaraLang/elara/commit/aa14f900a21a90f03fef414892047b48d851af7d)) 
 - *(core)* Unalias both sides when comparing Core types - ([171d357](https://github.com/ElaraLang/elara/commit/171d357e7906f78640c57241b145f038bb5a77eb)) 
 - *(core)* Nicer pretty output of core - ([57844a0](https://github.com/ElaraLang/elara/commit/57844a0cc705e23dabe1f45f90a0b6044ac8eead)) 
 - *(examples)* Json parser type error - ([6d89800](https://github.com/ElaraLang/elara/commit/6d89800dab3c31bb46b8bb1dd2de8d794a7b1845)) 
 - *(examples)* Make source.elr compile - ([5bfd77a](https://github.com/ElaraLang/elara/commit/5bfd77a3428c026f8545c0c34f5cf2efe6523d19)) 
+- *(examples)* Repair `higher-order` and `pattern_matching` - ([42823ff](https://github.com/ElaraLang/elara/commit/42823ffb7c328a3e0c2224ff6906b5079bcd5ed3)) 
 - *(jvm)* Invalid unit literal code generated - ([8023b23](https://github.com/ElaraLang/elara/commit/8023b233ab3e38024d59e1cbe30bb5f5a27dab0f)) 
 - *(lexer)* Invalid octal prefix - ([3327287](https://github.com/ElaraLang/elara/commit/3327287b715255cb4b9a96d78a4a81ada0f372d9)) 
 - *(lexer)* Allow underscores in qualified module names - ([081b479](https://github.com/ElaraLang/elara/commit/081b479c74b568f60342aaf36242c152406ba9d5)) 
@@ -93,6 +97,24 @@ As such, breaking changes may occur between minor versions until a stable releas
 - Perhaps fix readthedocs build - ([71b4631](https://github.com/ElaraLang/elara/commit/71b4631182af3fdde0ae262e6105b000c3f46a4d)) 
 - Fix readthedocs again - ([d6664f3](https://github.com/ElaraLang/elara/commit/d6664f3625cd1f10e0704c2eef1ca8edecb963a0)) 
 - Better clarify Rock copyright - ([40b6036](https://github.com/ElaraLang/elara/commit/40b60367323e2ee86028c18233f78755b1fd770d)) 
+- Move pages into the Starlight content directory - ([adb5e05](https://github.com/ElaraLang/elara/commit/adb5e0579490e27263126b0ca717dec6b1772e41)) 
+- Migrate from mdBook to Astro Starlight - ([fe4b610](https://github.com/ElaraLang/elara/commit/fe4b610450e7b5b6e26b6e61daeb6c552312d7c7)) 
+- Add Elara logo and setup accent colours - ([f68fbd3](https://github.com/ElaraLang/elara/commit/f68fbd3f5bcd8cee80659833346ccc6d55677018)) 
+- Semi-automatically link to compiler source and Haddock - ([8e38ebb](https://github.com/ElaraLang/elara/commit/8e38ebb699bdac140fb1116627583dd3e555b114)) 
+- Add a runnable examples page - ([abb9147](https://github.com/ElaraLang/elara/commit/abb91471ccf1f71c1270cb47db9bffcb63afa5c0)) 
+- Add an example to the homepage - ([c919d9f](https://github.com/ElaraLang/elara/commit/c919d9f0514c6927642f45f16e233e3e146eb028)) 
+- Point links to new elaralang.org domain - ([3e6cf15](https://github.com/ElaraLang/elara/commit/3e6cf15ecb2c59abcab82f0f8f299a94a9ccb62f)) 
+- Highlight some inline code snippets as Elara - ([ee30424](https://github.com/ElaraLang/elara/commit/ee304244662217057d91e49f9c2495b39dad7b65)) 
+- Highlight whitespace of layout examples and annotate errors - ([46556c5](https://github.com/ElaraLang/elara/commit/46556c595d469541d3d83dc1c1217a15b6917145)) 
+- Show elara logo on `.elr` code blocks - ([b523d2c](https://github.com/ElaraLang/elara/commit/b523d2ccf9d7018f7c77ede3716651771396e744)) 
+- Disable unused API auto linking - ([18ff6ee](https://github.com/ElaraLang/elara/commit/18ff6ee15b5a3550dc081cc1586f000588e45b10)) 
+- Move the live examples to their own directory - ([805e47c](https://github.com/ElaraLang/elara/commit/805e47c9eee68c805c5591ce97302eafabf9e247)) 
+- Shorten the json parser example by default - ([72b0062](https://github.com/ElaraLang/elara/commit/72b00620748c1a0d4dd30e1973d5625c58308b8d)) 
+- Add a compile error example - ([6017952](https://github.com/ElaraLang/elara/commit/601795233e2a15b068772c004e868c0f0425dcdb)) 
+- Add a walkthrough of all the stages - ([ba8d441](https://github.com/ElaraLang/elara/commit/ba8d441ddd4220a15d3081e0c3562ec55f3b2004)) 
+- Add umami analytics - ([d24f36d](https://github.com/ElaraLang/elara/commit/d24f36df82730c48d82ed3f3592c60cf7042d4c3)) 
+- Fix invalid links - ([3f71b5c](https://github.com/ElaraLang/elara/commit/3f71b5cdc5b01c3a035fa4eb7f80902084a8171a)) 
+- Fix missing elara runtime for run buttons - ([8f1cd65](https://github.com/ElaraLang/elara/commit/8f1cd659200fd6794507c29e052b5c1a2a1a8450)) 
 
 ### 🎨 Styling
 
@@ -135,6 +157,7 @@ As such, breaking changes may occur between minor versions until a stable releas
 - Check that static binaries don't depend on anything from nix store - ([cd8c8a8](https://github.com/ElaraLang/elara/commit/cd8c8a8cfd4615216667597a8129868f79cb5a7c)) 
 - Tweak comment - ([b7dac81](https://github.com/ElaraLang/elara/commit/b7dac814a57cedfbda5aa28d7cc82dfe1548b60e)) 
 - Setup biome for typescript linting - ([25c9304](https://github.com/ElaraLang/elara/commit/25c9304da7b268c579f4eddeeca107031e39ef71)) 
+- Build and deploy the docs site to GitHub Pages - ([a5cd876](https://github.com/ElaraLang/elara/commit/a5cd8760b14806ed57230cdcf1c02561c9ea291f)) 
 
 ### Build
 
@@ -170,6 +193,8 @@ As such, breaking changes may occur between minor versions until a stable releas
 - Add nodejs to the devshell - ([fb41bca](https://github.com/ElaraLang/elara/commit/fb41bcaa11ca437c9e7c30dd6905e4f18f650eb7)) 
 - Typecheck editors/ in `nix flake check` - ([ce56bfa](https://github.com/ElaraLang/elara/commit/ce56bfabc64d12a1bd3a82413cfab3f2285abd69)) 
 - Use the repo stdlib in the dev environment - ([f77d82c](https://github.com/ElaraLang/elara/commit/f77d82c22c29e2f33da5e56e279b9968ec668aac)) 
+- Add docs site dependencies - ([90a1cfb](https://github.com/ElaraLang/elara/commit/90a1cfb964869fe77a97ae42dc823d5760f8a544)) 
+- Remove unused collapsible sections plugin - ([ca03261](https://github.com/ElaraLang/elara/commit/ca032610896806b2eb50790ac4cc22fc5a8c7f01)) 
 
 ### Stdlib
 
