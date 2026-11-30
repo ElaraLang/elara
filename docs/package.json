@@ -10,11 +10,15 @@
     "astro": "astro"
   },
   "dependencies": {
+    "@astrojs/markdown-satteri": "^0.4.10",
     "@astrojs/starlight": "^0.43.1",
+    "@bjorn3/browser_wasi_shim": "^0.4.2",
     "@expressive-code/plugin-collapsible-sections": "0.44.4",
     "astro": "^7.4.13",
     "astro-d2": "^0.14.1",
+    "satteri": "^0.11.7",
     "sharp": "^0.35.5",
+    "starlight-codeblocks": "^1.5.0",
     "starlight-links-validator": "^0.27.0"
   },
   "devDependencies": {
