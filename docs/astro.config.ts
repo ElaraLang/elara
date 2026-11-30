@@ -12,6 +12,7 @@ export default defineConfig({
     d2({ experimental: { useD2js: true }, inline: true }),
     starlight({
       title: 'Elara',
+      logo: { light: './src/assets/logo-purple.svg', dark: './src/assets/logo-white.svg', alt: '' },
       description: 'Documentation for Elara, a purely functional programming language targeting the JVM.',
       social: [
         { icon: 'github', label: 'GitHub', href: `https://github.com/${repo}` },
@@ -19,6 +20,7 @@ export default defineConfig({
       ],
       editLink: { baseUrl: `https://github.com/${repo}/edit/main/docs/` },
       lastUpdated: true,
+      customCss: ['./src/styles/custom.css'],
       plugins: [starlightLinksValidator()],
       sidebar: [
         { label: 'Introduction', slug: 'compiler/introduction' },

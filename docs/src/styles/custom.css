@@ -1,0 +1,20 @@
+:root {
+  --brand-violet: #7c5cf0;
+  --brand-purple: #c04fd6;
+  --sl-color-accent-low: #2b1a4d;
+  --sl-color-accent: #8b52d9;
+  --sl-color-accent-high: #d8c4fa;
+}
+:root[data-theme="light"] {
+  --sl-color-accent-low: #ede4fc;
+  --sl-color-accent: #6a30b5;
+  --sl-color-accent-high: #45207a;
+}
+
+header.header {
+  border-image: linear-gradient(90deg, var(--brand-violet), var(--brand-purple)) 1;
+}
+
+.sl-link-card:hover {
+  border-color: var(--brand-purple);
+}
