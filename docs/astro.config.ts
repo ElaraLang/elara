@@ -64,6 +64,7 @@ export default defineConfig({
           notation: { comments: { elara: ['--', '/- -/'] } },
           apiLinks: false,
           fileIcons: { files: { '.elr': 'elara' }, icons: { elara: elaraIcon } },
+          runnable: { runtimes: { elara: './src/live/runtime.ts' } },
         }),
         starlightLinksValidator({ exclude: ['/haddock/', '/haddock/**'] }),
       ],
