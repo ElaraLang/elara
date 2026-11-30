@@ -1,4 +1,6 @@
-# Compiler Setup
+---
+title: Compiler Setup
+---
 
 This section provides instructions on how to set up the Elara compiler in your development environment.
 

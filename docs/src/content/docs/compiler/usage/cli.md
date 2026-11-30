@@ -1,17 +1,21 @@
-# CLI
+---
+title: CLI
+---
 
 Elara has a command line interface (CLI) to build and run Elara programs. The CLI is invoked using the `elara` command followed by various options and flags.
 
-> [!NOTE]
-> <strong>With Cabal</strong> When running with Cabal in Development Mode, you should instead use <tt>cabal run elara -- [options]</tt> to interact with the CLI.
+:::note
+<strong>With Cabal</strong> When running with Cabal in Development Mode, you should instead use <tt>cabal run elara -- [options]</tt> to interact with the CLI.
+:::
 
 ## Subcommands
 
 - `build`
 Compiles the Elara source code.
 
-> [!WARNING]
-> This command is currently useless and will do nothing.
+:::caution
+This command is currently useless and will do nothing.
+:::
 
 
 - `run`
@@ -31,8 +35,9 @@ For example, `elara run source.elr --target jvm`. This needs Java 8 or newer on 
 - `stdlib eject [DIR]`
   Copies the bundled standard library into a new directory (`stdlib` by default), so you can customise it.
   
-  > [!NOTE]
-  > This is unlikely to be useful for the average user, but helpful for testing if modifying the standard library!
+  :::note
+  This is unlikely to be useful for the average user, but helpful for testing if modifying the standard library!
+  :::
 
 ## Standard library
 

@@ -1,4 +1,6 @@
-# Queries
+---
+title: Queries
+---
 
 The compiler uses a query-based architecture to manage the computational dependencies between different stages of the compilation process.
 
@@ -11,8 +13,9 @@ The complete list of queries can be found in the [Query.hs](https://github.com/E
 
 This diagram shows a real example of the flow of queries during the execution of a simple module. Each node is a query, and an edge from query A to query B indicates that A depends on B.
 
-> [!TIP]
-> You can produce these diagrams yourself by running the compiler with the `--dump=query-graph` flag
+:::tip
+You can produce these diagrams yourself by running the compiler with the `--dump=query-graph` flag
+:::
 
 ```d2
 "ConstructorDeclaration" -> "ModuleByName"

@@ -1,6 +1,6 @@
-# Type Inference
-
-## Overview
+---
+title: Type Inference
+---
 
 The current type inference algorithm is loosely based on `OutsideIn(X)` but incredibly simplified (for now...)
 

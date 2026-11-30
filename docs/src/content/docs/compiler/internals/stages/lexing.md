@@ -1,4 +1,6 @@
-# Lexing
+---
+title: Lexing
+---
 
 The Lexing stage is the first major stage of the compiler. It takes raw source code as input and produces a stream of tokens as output.
 
@@ -21,12 +23,13 @@ The Alex lexer generator handles most of this. We process the source code charac
 Because Elara supports lightweight, indentation-sensitive syntax, the lexer cannot just output what it reads, it must also synthesise structural tokens to represent the layout of the code. 
 These are the `TokenIndent`, `TokenDedent`, and `TokenLineSeparator` tokens, which represent the start of an indented block, the end of an indented block, and a separator between statements in a layout block respectively.
 
-This is the most complex part of the lexer by far and requires a lot of state management in the [`ParseState`]({{hackage_base}}/Elara-Lexer-Utils.html#t:ParseState) type.
+This is the most complex part of the lexer by far and requires a lot of state management in the `ParseState` type.
 
 Certain tokens such as `if`, `then`, `else`, `with`, `->`, etc trigger a `LayoutExpectation`
 This signals to the lexer that the next line should be evaluated for a new indentation block.
-> [!NOTE]
-> This doesn't include keywords like `let` and `match`
+:::note
+This doesn't include keywords like `let` and `match`
+:::
 
 The lexer then maintains an `indentStack` tracking the column depth of nested blocks. When it encounters a new line, it compares the new line's indentation against the top of the stack:
 
@@ -38,7 +41,7 @@ The lexer then maintains an `indentStack` tracking the column depth of nested bl
 
 `TokenDedent` (`<DEDENT>`) and `TokenLineSeparator` (`<LINESEP>`) don't correspond to anything written in the source, so they have to be given a location somehow. We mark them with an empty (zero-width) region at the end of the last "real" token before them.
 
-The lexer tracks this with `prevTokenEnd` in [`ParseState`]({{hackage_base}}/Elara-Lexer-Utils.html#t:ParseState), which is updated by `recordTokenEnd` whenever a real token is emitted.
+The lexer tracks this with `prevTokenEnd` in `ParseState`, which is updated by `recordTokenEnd` whenever a real token is emitted.
 
 Because of this, errors at a layout break point to the end of the line that was left unfinished.
 

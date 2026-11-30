@@ -1,4 +1,6 @@
-# Layout
+---
+title: Layout
+---
 
 Elara's syntax uses a layout system, where indentation is used to denote code blocks. This is similar to languages like Haskell, F#, and Python.
 
@@ -22,7 +24,7 @@ The following tokens trigger a layout check:
 
 **Example:**
 
-```fsharp
+```elara
 let pythagoras a b =
     let a2 = a * a
     let b2 = b * b

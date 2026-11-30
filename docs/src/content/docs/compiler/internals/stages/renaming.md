@@ -1,20 +1,20 @@
-# Renaming
-
-## Overview
+---
+title: Renaming
+---
 
 The renaming stage resolves all names in the desugared AST to either qualified global references or alpha-unique local references. It processes module imports, builds a scope from imported declarations, and assigns unique identifiers to all locally-bound names to eliminate shadowing ambiguity.
 
 ## Core Mechanisms
 
-The [`rename`]({{hackage_base}}/Elara-Rename.html#v:rename) function takes a [`Module SourceRegion Desugared`]({{hackage_base}}/Elara-AST-Module.html#t:Module) and produces a [`Module SourceRegion Renamed`]({{hackage_base}}/Elara-AST-Module.html#t:Module), transforming every name into either a [`Global (Located (Qualified name))`]({{hackage_base}}/Elara-AST-VarRef.html#v:Global) or a [`Local (Located (Unique name))`]({{hackage_base}}/Elara-AST-VarRef.html#v:Local).
+The [`rename`](https://github.com/ElaraLang/elara/blob/main/src/Elara/Rename.hs) function takes a `Module SourceRegion Desugared` and produces a `Module SourceRegion Renamed`, transforming every name into either a `Global (Located (Qualified name))` or a `Local (Located (Unique name))`.
 
 ### Name Resolution
 
-Unqualified names (e.g. `foo`) are looked up in the [`RenameState`]({{hackage_base}}/Elara-Rename-State.html#t:RenameState) scope maps, which map simple names to all possible references. Qualified names (e.g. `Module.foo`) are validated against the referenced module's exports via [`ensureExistsAndExposed`]({{hackage_base}}/Elara-Rename.html#v:ensureExistsAndExposed), which checks both that the name exists and that it is part of the module's public exports.
+Unqualified names (e.g. `foo`) are looked up in the `RenameState` scope maps, which map simple names to all possible references. Qualified names (e.g. `Module.foo`) are validated against the referenced module's exports via [`ensureExistsAndExposed`](https://github.com/ElaraLang/elara/blob/main/src/Elara/Rename.hs), which checks both that the name exists and that it is part of the module's public exports.
 
 ### Module Imports
 
-Import processing in [`addModuleToContext`]({{hackage_base}}/Elara-Rename.html#v:addModuleToContext) operates in two phases:
+Import processing in [`addModuleToContext`](https://github.com/ElaraLang/elara/blob/main/src/Elara/Rename.hs) operates in two phases:
 
 1. **Filter exports**: The imported module's public exports are computed by filtering its declarations against its exposing list.
 2. **Apply import clause**: The filtered exports are then matched against the import list with validation that explicitly named imports are actually exported.
@@ -23,9 +23,9 @@ Unqualified imports add declarations directly to scope. Qualified imports only a
 
 ### Primitive Injection
 
-[`primitiveRenameState`]({{hackage_base}}/Elara-Prim-Rename.html#v:primitiveRenameState) pre-populates the scope with all opaque primitive types (Int, Float, Double, String, Char, IO) as `Global` references. 
+`primitiveRenameState` pre-populates the scope with all opaque primitive types (Int, Float, Double, String, Char, IO) as `Global` references. 
 
-No variables or constructors are pre-populated: wired-in types such as `Bool`, `List`, `Tuple2`, and `Unit` are resolved through normal import processing or syntactic sugar desugaring.
+No variables or constructors are pre-populated: wired-in types such as `Bool`, `List`, `Tuple2`, and <code>Unit</code> are resolved through normal import processing or syntactic sugar desugaring.
 
 ### Syntactic Sugar
 
@@ -43,7 +43,7 @@ Some syntactic sugar is desugared at rename time:
 
 ## Scope Management
 
-The [`RenameState`]({{hackage_base}}/Elara-Rename-State.html#t:RenameState) maintains three scope maps:
+The `RenameState` maintains three scope maps:
 
 - `varNames`: `Map VarName (NonEmpty (VarRef VarName))` - value and constructor names
 - `typeNames`: `Map TypeName (NonEmpty (VarRef TypeName))` - type names
@@ -53,11 +53,11 @@ Declarations are wrapped with `scoped` to isolate their bindings. Let bindings, 
 
 ## Unique Generation
 
-The [`uniquify`]({{hackage_base}}/Elara-Rename.html#v:uniquify) function calls [`makeUnique`]({{hackage_base}}/Elara-Unique.html#v:makeUnique) to assign a fresh unique suffix to each bound variable, preventing name clashes from shadowing. Source location metadata is preserved on the uniquified name.
+The [`uniquify`](https://github.com/ElaraLang/elara/blob/main/src/Elara/Rename.hs) function calls `makeUnique` to assign a fresh unique suffix to each bound variable, preventing name clashes from shadowing. Source location metadata is preserved on the uniquified name.
 
 ## Error Handling
 
-When the renamer encounters problems, it throws a [`RenameError`]({{hackage_base}}/Elara-Rename-Error.html#t:RenameError):
+When the renamer encounters problems, it throws a `RenameError`:
 
 - `UnknownName` - name not found in scope
 - `AmbiguousVarName` / `AmbiguousTypeName` - name matches multiple unqualified imports

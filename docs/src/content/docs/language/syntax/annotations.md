@@ -1,4 +1,6 @@
-# Annotations
+---
+title: Annotations
+---
 
 Annotations provide a way to attach metadata to various syntactic constructs in Elara.
 
@@ -10,14 +12,14 @@ Annotations are always specified using the `#` symbol followed by an annotation 
 
 When declaring custom operators, eg
 
-```fs
+```elara
 def (++) : String -> String -> String
 let (++) = ...
 ```
 
 we use annotations to specify the operator's metadata:
 
-```fs
+```elara
 #LeftAssociative
 #Fixity 6
 def (++) : String -> String -> String
@@ -36,13 +38,13 @@ The syntax for expression arguments is a subset of Elara where every expression 
 
 Currently, annotations are identical to data types. That is to say, every data type which only accepts constant values can be used as an annotation. For example, we can define an annotation to specify that a function should be memoised:
 
-```fs
+```elara
 type Memoise = Memoise
 ```
 
 The aforementioned `LeftAssociative` annotation is simply defined as:
 
-```fs
+```elara
 type Associativity =
     LeftAssociative
     | RightAssociative

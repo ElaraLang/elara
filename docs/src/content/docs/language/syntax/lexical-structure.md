@@ -1,4 +1,6 @@
-# Lexical Structure
+---
+title: Lexical Structure
+---
 
 ## Identifiers
 

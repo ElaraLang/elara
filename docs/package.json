@@ -1,0 +1,25 @@
+{
+  "name": "elara-docs",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "astro": "astro"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "^0.43.1",
+    "@expressive-code/plugin-collapsible-sections": "0.44.4",
+    "astro": "^7.4.13",
+    "astro-d2": "^0.14.1",
+    "sharp": "^0.35.5",
+    "starlight-links-validator": "^0.27.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@types/node": "^24.19.4",
+    "typescript": "^6"
+  }
+}

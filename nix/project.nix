@@ -71,9 +71,6 @@ pkgs.haskell-nix.cabalProject' (
         git-cliff
         nixfmt
         wasmtime
-        mdbook
-        mdbook-d2
-        mdbook-variables
         d2
         nixd
         nodejs

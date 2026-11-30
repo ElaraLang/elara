@@ -1,7 +1,6 @@
-# Desugaring
-
-## Overview
-
+---
+title: Desugaring
+---
 
 The desugaring stage transforms the parsed Frontend AST into a simplified Desugared AST. Despite the name, this stage is fairly conservative, and a lot of more substantial desugaring happens in later stages.
 
@@ -9,12 +8,12 @@ Its primary functions are unifying separate type signatures and value bindings i
 
 ## Core Mechanisms
 
-Because the frontend AST allows type signatures and value declarations to exist independently and out of order, this module requires a multi-pass approach. We keep track of this in the [`DesugarState`]({{hackage_base}}/Elara-Desugar.html#v:DesugarState) data structure to track and merge declarations.
+Because the frontend AST allows type signatures and value declarations to exist independently and out of order, this module requires a multi-pass approach. We keep track of this in the `DesugarState` data structure to track and merge declarations.
 
 This process completes in a few distinct passes:
 
 1. Generating Partials (`genPartials`)
-The compiler iterates through all module declarations and converts them into [`PartialDeclaration`]({{hackage_base}}/Elara-Desugar-Error.html#t:PartialDeclaration) states, keyed by their identifier.
+The compiler iterates through all module declarations and converts them into `PartialDeclaration` states, keyed by their identifier.
 
 These represent incomplete declarations, that may be just a type signature, just a value declaration, or another type of declaration, which is more or less ignored.
 

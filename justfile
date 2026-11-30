@@ -45,3 +45,15 @@ install:
 test-grammar:
     npm ci --prefix editors/textmate
     cabal test {{ ghc_flags }} --test-show-details=streaming elara-grammar
+
+# Install the docs dependencies
+docs-install:
+    npm ci --prefix docs
+
+# Run the docs site locally
+docs-dev: docs-install
+    cd docs && npm run dev
+
+# Build the docs site into docs/dist
+docs-build: docs-install
+    cd docs && npm run check && npm run build

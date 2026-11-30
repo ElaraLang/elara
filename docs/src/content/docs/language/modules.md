@@ -1,4 +1,6 @@
-# Module System Redesign
+---
+title: Module System Redesign
+---
 
 The Elara module system is designed to be simple, predictable, and flexible, drawing inspiration from Haskell and Rust.
 
