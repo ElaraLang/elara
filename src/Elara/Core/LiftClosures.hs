@@ -80,13 +80,13 @@ runLiftClosures (CoreModule m decls) = do
             NonRecursive (v, e) -> do
                 -- Use the binding name as parent for lifting its RHS
                 let parentName = extractVarName v
-                e' <- runReader (LiftContext m (Just parentName) Set.empty) (liftClosures' e)
+                e' <- runReader (LiftContext m (Just parentName) Set.empty) (liftClosuresOfTopLevelExpr e)
                 pure $ CoreValue (NonRecursive (v, e'))
             Recursive bs -> do
                 -- For recursive groups, give each RHS its binder name when lifting
                 bs' <- for bs $ \(v, e) -> do
                     let parentName = extractVarName v
-                    e' <- runReader (LiftContext m (Just parentName) Set.empty) (liftClosures' e)
+                    e' <- runReader (LiftContext m (Just parentName) Set.empty) (liftClosuresOfTopLevelExpr e)
                     pure (v, e')
                 pure $ CoreValue (Recursive bs')
         CoreType t -> pure $ CoreType t
@@ -112,6 +112,16 @@ mkLiftedName ::
 mkLiftedName base = do
     u <- makeUnique base
     pure (uniqueToText identity u)
+
+-- | Like 'liftClosures'', but won't lift the first lambda it sees, under the assumption that it's a top level value and so doesn't need to be lifted
+liftClosuresOfTopLevelExpr ::
+    LiftClosures r =>
+    ANF.Expr Core.Var ->
+    Eff r (ANF.Expr Core.Var)
+liftClosuresOfTopLevelExpr (ANF.CExpr (ANF.AExpr (ANF.Lam lamV lamBody))) = do
+    body' <- liftClosuresOfTopLevelExpr lamBody
+    pure (ANF.CExpr $ ANF.AExpr $ ANF.Lam lamV body')
+liftClosuresOfTopLevelExpr other = liftClosures' other
 
 -- | Actually perform closure lifting on an expression
 liftClosures' ::
