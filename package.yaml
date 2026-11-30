@@ -61,6 +61,8 @@ library:
     - hashable >=1.5.1.0 && <1.6
     - kind-generics-th >=0.2.3.3 && <0.3
     - lifted-base >=0.2.3.2 && <0.3
+    - lsp >=2.8.0.0
+    - lsp-types
     - matrix >=0.3.6.2 && <0.4
     - megaparsec >=9.5.0 && <9.8
     - mtl >=2.3.1 && <2.4
@@ -103,6 +105,16 @@ executables:
       # wasm has no threaded RTS
       - condition: "!arch(wasm32)"
         ghc-options: [-threaded, -rtsopts, -with-rtsopts=-N]
+# hedgehog generators shared by the test suites
+internal-libraries:
+  arbitrary:
+    source-dirs: test-lib
+    dependencies:
+      - containers
+      - elara
+      - hedgehog
+      - relude
+      - text
 tests:
   elara-test:
     main: Spec.hs
@@ -110,6 +122,7 @@ tests:
     default-extensions: [QuasiQuotes]
     dependencies:
       - elara
+      - arbitrary
       - bytestring
       - co-log-core
       - containers
@@ -120,9 +133,12 @@ tests:
       - filepath
       - h2jvm
       - hedgehog >=1.5 && <1.8
+      - lsp
+      - lsp-types
       - megaparsec
       - neat-interpolation >=0.5.1.4 && <0.6
       - prettyprinter
+      - prettyprinter-ansi-terminal
       - process
       - relude
       - sydtest >=0.18.0.0 && <0.34
@@ -131,5 +147,27 @@ tests:
       - text
     when:
       # wasm has no threaded RTS
+      - condition: "!arch(wasm32)"
+        ghc-options: [-threaded, -rtsopts, -with-rtsopts=-N]
+  elara-grammar:
+    main: Conformance.hs
+    source-dirs: editors/textmate
+    dependencies:
+      - aeson
+      - arbitrary
+      - bytestring
+      - containers
+      - effectful-core
+      - elara
+      - generic-data
+      - hedgehog
+      - optics
+      - process
+      - relude
+      - text
+    when:
+      # no node on wasm and this is platform independent anyway
+      - condition: arch(wasm32)
+        buildable: false
       - condition: "!arch(wasm32)"
         ghc-options: [-threaded, -rtsopts, -with-rtsopts=-N]

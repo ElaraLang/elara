@@ -49,6 +49,11 @@ literals = describe "Lexes literals" $ do
             lexUL "-0o1" <=> [TokenInt (-0o1)]
             lexUL "-0o123" <=> [TokenInt (-0o123)]
             lexUL "0o0" <=> [TokenInt 0]
+            lexUL "0O0" <=> [TokenInt 0]
+            lexUL "0O1" <=> [TokenInt 1]
+            lexUL "0O123" <=> [TokenInt 0o123]
+            lexUL "-0O1" <=> [TokenInt (-0o1)]
+            lexUL "-0O123" <=> [TokenInt (-0o123)]
 
     describe "Lexes float literals" $ do
         it "Lexes decimal float literals" $ do
@@ -185,6 +190,7 @@ identifiers = describe "Lexes identifiers" $ do
         lexUL "+--" <=> [TokenOperatorIdentifier "+--"]
         lexUL ".=" <=> [TokenOperatorIdentifier ".="]
         lexUL "A.!." <=> [TokenQOperatorIdentifier (ModuleName (pure "A"), "!.")]
+        lexUL "A_A.a" <=> [TokenQVariableIdentifier (ModuleName (pure "A_A"), "a")]
 
     it "Lexes arbitrary operator identifiers" $ property $ do
         i <- forAll genOpText

@@ -1,43 +1,79 @@
 module Elara.Data.Pretty.Styles where
 
 import Prettyprinter
-import Prettyprinter.Render.Terminal
+import Prettyprinter.Render.Terminal (AnsiStyle, Color (..), color, colorDull, underlined)
 
-keyword :: Doc AnsiStyle -> Doc AnsiStyle
-keyword = annotate (color Magenta)
+import Prettyprinter.Render.Terminal qualified as PP
 
-punctuation :: Doc AnsiStyle -> Doc AnsiStyle
-punctuation = annotate (Prettyprinter.Render.Terminal.bold <> colorDull Green)
+-- | What a document represents, agnostic from how specifically it should be styled.
+data Ann
+    = Keyword
+    | Punctuation
+    | Scalar
+    | Builtin
+    | ModuleName
+    | TypeName
+    | VarName
+    | Constructor
+    | GlobalVar
+    | LocalVar
+    | Warning
+    | Error
+    | Bold
+    deriving (Eq, Show)
 
-label :: Doc AnsiStyle -> Doc AnsiStyle
-label = annotate mempty
+-- | How each kind of thing is shown in a terminal
+ansiStyle :: Ann -> AnsiStyle
+ansiStyle = \case
+    Keyword -> color Magenta
+    Punctuation -> PP.bold <> colorDull Green
+    Scalar -> colorDull Cyan
+    Builtin -> underlined
+    ModuleName -> color Blue
+    TypeName -> color Yellow
+    VarName -> color Green
+    Constructor -> underlined <> colorDull Yellow
+    GlobalVar -> color Green
+    LocalVar -> color Blue
+    Warning -> PP.bold <> color Yellow
+    Error -> PP.bold <> color Red
+    Bold -> PP.bold
 
-scalar :: Doc AnsiStyle -> Doc AnsiStyle
-scalar = annotate (colorDull Cyan)
+keyword :: Doc Ann -> Doc Ann
+keyword = annotate Keyword
 
-builtin :: Doc AnsiStyle -> Doc AnsiStyle
-builtin = annotate underlined
+punctuation :: Doc Ann -> Doc Ann
+punctuation = annotate Punctuation
 
-operator :: Doc AnsiStyle -> Doc AnsiStyle
+label :: Doc Ann -> Doc Ann
+label = identity
+
+scalar :: Doc Ann -> Doc Ann
+scalar = annotate Scalar
+
+builtin :: Doc Ann -> Doc Ann
+builtin = annotate Builtin
+
+operator :: Doc Ann -> Doc Ann
 operator = punctuation
 
-moduleName :: Doc AnsiStyle -> Doc AnsiStyle
-moduleName = annotate (color Blue)
+moduleName :: Doc Ann -> Doc Ann
+moduleName = annotate ModuleName
 
-typeName :: Doc AnsiStyle -> Doc AnsiStyle
-typeName = annotate (color Yellow)
+typeName :: Doc Ann -> Doc Ann
+typeName = annotate TypeName
 
-varName :: Doc AnsiStyle -> Doc AnsiStyle
-varName = annotate (color Green)
+varName :: Doc Ann -> Doc Ann
+varName = annotate VarName
 
-constructor :: Doc AnsiStyle -> Doc AnsiStyle
-constructor = annotate (underlined <> colorDull Yellow)
+constructor :: Doc Ann -> Doc Ann
+constructor = annotate Constructor
 
-warning :: Doc AnsiStyle -> Doc AnsiStyle
-warning = annotate (Prettyprinter.Render.Terminal.bold <> color Yellow)
+warning :: Doc Ann -> Doc Ann
+warning = annotate Warning
 
-error :: Doc AnsiStyle -> Doc AnsiStyle
-error = annotate (Prettyprinter.Render.Terminal.bold <> color Red)
+error :: Doc Ann -> Doc Ann
+error = annotate Error
 
-bold :: Doc AnsiStyle -> Doc AnsiStyle
-bold = annotate Prettyprinter.Render.Terminal.bold
+bold :: Doc Ann -> Doc Ann
+bold = annotate Bold

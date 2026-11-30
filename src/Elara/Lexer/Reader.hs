@@ -18,6 +18,7 @@ import Elara.Logging (StructuredDebug, logDebug, logDebugWith)
 import Elara.Query (Query (GetFileContents))
 import Elara.Query.Effects
 import Elara.ReadFile (FileContents (FileContents))
+import Elara.SourceFiles (SourcePath)
 
 import Rock qualified
 
@@ -70,7 +71,7 @@ readTokensWith ::
 readTokensWith (FileContents fp s) = do
     evalState (initialLexState fp s) (inject readTokens)
 
-getLexedFile :: (QueryEffects es, Rock.Rock Query :> es) => FilePath -> Eff es [Lexeme]
+getLexedFile :: (QueryEffects es, Rock.Rock Query :> es) => SourcePath -> Eff es [Lexeme]
 getLexedFile fp = runErrorAsElaraError @LexerError $ do
     fileContents <- Rock.fetch (GetFileContents fp)
     readTokensWith fileContents

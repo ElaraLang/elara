@@ -34,11 +34,12 @@ import Text.Show
 import Data.Dependent.HashMap qualified as DHashMap
 import Data.Map qualified as Map
 import Effectful.Writer.Static.Local qualified as Eff
+import Prettyprinter.Render.Terminal qualified as Terminal
 
 import Elara.AST.Name hiding (Name)
 import Elara.AST.Region
 import Elara.AST.VarRef
-import Elara.Data.Pretty (prettyToText)
+import Elara.Data.Pretty (defaultLayoutOptions, layoutSmart, reAnnotate)
 import Elara.Data.Unique.Effect (UniqueGen, uniqueGenToGlobalIO)
 import Elara.Desugar (DesugarState, desugarExpr)
 import Elara.Desugar.Error (DesugarError)
@@ -60,6 +61,7 @@ import Elara.Rename.State (RenameState (..))
 import Elara.Shunt (OpLookup, fixExpr)
 import Elara.Shunt.Error (ShuntError, ShuntWarning)
 import Elara.Shunt.Operator
+import Elara.SourceFiles (SourceFiles, runSourceFiles)
 import Elara.TypeInfer.Environment
 import Elara.TypeInfer.Type
 import Region (qualifiedTest, testLocated, testRegion)
@@ -89,7 +91,11 @@ loadShuntedExpr' source = runQueryEffects $ do
         case parseResult of
             Left err -> throwError err
             Right p -> pure p
-    newDesugared <- runErrorAsElaraError @DesugarError $ evalState @DesugarState mempty $ inject $ desugarExpr parsed
+    newDesugared <-
+        runErrorAsElaraError @DesugarError $
+            evalState @DesugarState mempty $
+                inject $
+                    desugarExpr parsed
 
     newRenamed <-
         runReader Nothing $
@@ -111,7 +117,7 @@ loadShuntedExprIO source = finaliseEffects $ loadShuntedExpr' source
 -- | Run effects needed for query-based tests
 runQueryEffects ::
     IOE :> r =>
-    Eff (Rock.Rock Elara.Query.Query : FileSystem : UniqueGen : StructuredDebug : r) a ->
+    Eff (Rock.Rock Elara.Query.Query : SourceFiles : FileSystem : UniqueGen : StructuredDebug : r) a ->
     Eff r a
 runQueryEffects eff = do
     startedVar <- liftIO $ newMVar DHashMap.empty
@@ -119,6 +125,7 @@ runQueryEffects eff = do
     ignoreStructuredDebug
         . uniqueGenToGlobalIO
         . runFileSystem
+        . runSourceFiles mempty
         . Rock.runRock (Rock.Memo.memoiseWithCycleDetection startedVar depsVar testRules)
         $ eff
 
@@ -143,7 +150,7 @@ pipelineResShouldSucceed m = do
 
     when hasErrors $ do
         diag <- reportsToDiagnostic reports
-        expectationFailure $ toString $ prettyToText $ prettyDiagnostic' WithUnicode (TabSize 4) diag
+        expectationFailure $ toString $ Terminal.renderStrict $ layoutSmart defaultLayoutOptions $ reAnnotate diagnoseStyle $ prettyDiagnostic' WithUnicode (TabSize 4) diag
 
     case x of
         Just ok -> pure ok

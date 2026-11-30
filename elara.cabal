@@ -121,7 +121,14 @@ library
       Elara.Lexer.Token
       Elara.Lexer.Utils
       Elara.Logging
-      Elara.ModuleIndex
+      Elara.LSP
+      Elara.LSP.Check
+      Elara.LSP.Diagnostics
+      Elara.LSP.Hover
+      Elara.LSP.Markdown
+      Elara.LSP.Position
+      Elara.LSP.Utils
+      Elara.ModuleResolution
       Elara.Parse
       Elara.Parse.Annotation
       Elara.Parse.Combinators
@@ -160,6 +167,7 @@ library
       Elara.Shunt
       Elara.Shunt.Error
       Elara.Shunt.Operator
+      Elara.SourceFiles
       Elara.Stdlib
       Elara.ToCore
       Elara.ToCore.Match
@@ -223,6 +231,8 @@ library
     , hashable >=1.5.1.0 && <1.6
     , kind-generics-th >=0.2.3.3 && <0.3
     , lifted-base >=0.2.3.2 && <0.3
+    , lsp >=2.8.0.0
+    , lsp-types
     , matrix >=0.3.6.2 && <0.4
     , megaparsec >=9.5.0 && <9.8
     , mtl >=2.3.1 && <2.4
@@ -248,6 +258,35 @@ library
   if !arch(wasm32)
     build-depends:
         terminal-size >=0.3.0 && <0.4
+
+library arbitrary
+  exposed-modules:
+      Arbitrary.Literals
+      Arbitrary.Names
+  hs-source-dirs:
+      test-lib
+  default-extensions:
+      OverloadedStrings
+      OverloadedRecordDot
+      TypeFamilies
+      LambdaCase
+      ImportQualifiedPost
+      DeriveDataTypeable
+      DataKinds
+      DeriveFunctor
+      TypeApplications
+      PartialTypeSignatures
+  ghc-options: -W -Wno-name-shadowing -Wno-partial-type-signatures -Widentities -optP-Wno-nonportable-include-path -fno-show-valid-hole-fits
+  build-depends:
+      base >=4.21.1.0 && <4.22
+    , containers
+    , elara
+    , hedgehog
+    , relude
+    , text
+  mixins:
+      base hiding (Prelude)
+  default-language: GHC2024
 
 executable elara
   main-is: Main.hs
@@ -285,13 +324,50 @@ executable elara
   if !arch(wasm32)
     ghc-options: -threaded -rtsopts -with-rtsopts=-N
 
+test-suite elara-grammar
+  type: exitcode-stdio-1.0
+  main-is: Conformance.hs
+  hs-source-dirs:
+      editors/textmate
+  default-extensions:
+      OverloadedStrings
+      OverloadedRecordDot
+      TypeFamilies
+      LambdaCase
+      ImportQualifiedPost
+      DeriveDataTypeable
+      DataKinds
+      DeriveFunctor
+      TypeApplications
+      PartialTypeSignatures
+  ghc-options: -W -Wno-name-shadowing -Wno-partial-type-signatures -Widentities -optP-Wno-nonportable-include-path -fno-show-valid-hole-fits
+  build-depends:
+      aeson
+    , arbitrary
+    , base >=4.21.1.0 && <4.22
+    , bytestring
+    , containers
+    , effectful-core
+    , elara
+    , generic-data
+    , hedgehog
+    , optics
+    , process
+    , relude
+    , text
+  mixins:
+      base hiding (Prelude)
+  default-language: GHC2024
+  if arch(wasm32)
+    buildable: False
+  if !arch(wasm32)
+    ghc-options: -threaded -rtsopts -with-rtsopts=-N
+
 test-suite elara-test
   type: exitcode-stdio-1.0
   main-is: Spec.hs
   other-modules:
       Arbitrary.AST
-      Arbitrary.Literals
-      Arbitrary.Names
       Arbitrary.Type
       Boilerplate
       Common
@@ -305,6 +381,8 @@ test-suite elara-test
       Lex.Indents
       LiftClosures
       Logging
+      LSP
+      ModuleResolution
       Normalise
       Orphans
       Parse
@@ -331,7 +409,8 @@ test-suite elara-test
       QuasiQuotes
   ghc-options: -W -Wno-name-shadowing -Wno-partial-type-signatures -Widentities -optP-Wno-nonportable-include-path -fno-show-valid-hole-fits
   build-depends:
-      base >=4.21.1.0 && <4.22
+      arbitrary
+    , base >=4.21.1.0 && <4.22
     , bytestring
     , co-log-core
     , containers
@@ -343,9 +422,12 @@ test-suite elara-test
     , filepath
     , h2jvm
     , hedgehog >=1.5 && <1.8
+    , lsp
+    , lsp-types
     , megaparsec
     , neat-interpolation >=0.5.1.4 && <0.6
     , prettyprinter
+    , prettyprinter-ansi-terminal
     , process
     , relude
     , sydtest >=0.18.0.0 && <0.34

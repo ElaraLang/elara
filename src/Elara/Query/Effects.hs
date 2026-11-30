@@ -7,17 +7,17 @@ module Elara.Query.Effects where
 import Data.Kind (Constraint)
 import Effectful
 import Effectful.Error.Static
-import Effectful.FileSystem
 import Effectful.Writer.Static.Local
 
 import Elara.Data.Unique.Effect
 import Elara.Error
 import Elara.Logging
+import Elara.SourceFiles
 
 -- | The effects every query runs with
 type QueryEffects :: [Effect] -> Constraint
 type QueryEffects es =
-    ( FileSystem :> es
+    ( SourceFiles :> es
     , Error ElaraError :> es
     , Writer [ElaraWarning] :> es
     , UniqueGen :> es
@@ -27,7 +27,7 @@ type QueryEffects es =
 -- | 'QueryEffects' as a concrete effect list, consed onto @es@
 type ConsQueryEffects :: [Effect] -> [Effect]
 type ConsQueryEffects es =
-    FileSystem
+    SourceFiles
         ': Error ElaraError
         ': Writer [ElaraWarning]
         ': UniqueGen

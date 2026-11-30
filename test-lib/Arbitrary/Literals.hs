@@ -1,5 +1,6 @@
 module Arbitrary.Literals where
 
+import Data.Char (isPrint)
 import Hedgehog
 import Text.Printf
 
@@ -41,8 +42,8 @@ genIntLiteral :: Gen IntLiteral
 genIntLiteral = IntLiteral <$> Gen.choice [genDecimal, genHex, genOct]
   where
     genDecimal = show <$> genInteger
-    genHex = ("0x" <>) <$> genHexString
-    genOct = ("0o" <>) <$> arbitraryOctString
+    genHex = (<>) <$> Gen.element ["0x", "0X"] <*> genHexString
+    genOct = (<>) <$> Gen.element ["0o", "0O"] <*> arbitraryOctString
 
 genFloatLiteral :: Gen FloatLiteral
 genFloatLiteral = FloatLiteral <$> Gen.choice [normalFloat, scientificIntFloat, scientificFloat]
@@ -64,7 +65,12 @@ genStringLiteral :: Gen StringLiteral
 genStringLiteral = StringLiteral . show <$> Gen.list (Range.linear 0 10) Gen.unicode
 
 genCharLiteral :: Gen CharLiteral
-genCharLiteral = CharLiteral . show <$> Gen.unicode
+genCharLiteral = CharLiteral <$> Gen.choice [plain, show <$> Gen.unicode]
+  where
+    -- a plain character that won't need to be escaped by 'show'
+    plain =
+        (\c -> "'" <> one c <> "'")
+            <$> Gen.filter (\c -> isPrint c && c `notElem` ['\'', '\\']) (Gen.choice [Gen.ascii, Gen.unicode])
 
 safelyPrintInt :: Integer -> Text
 safelyPrintInt d = fromString (printf "%d" d)

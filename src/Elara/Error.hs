@@ -16,6 +16,7 @@ module Elara.Error (
     ElaraMarkerType (..),
     ElaraNote (..),
     ElaraReport (..),
+    dedupeReports,
     reportElaraWarning,
     runErrorAsElaraError,
     runWriterAsElaraWarning,
@@ -49,8 +50,8 @@ class Typeable e => ElaraDiagnostic e where
     diagnosticCode :: e -> Maybe ErrorCode
     diagnosticCode = const Nothing
 
-    diagnosticMessage :: e -> Doc AnsiStyle
-    default diagnosticMessage :: Pretty e => e -> Doc AnsiStyle
+    diagnosticMessage :: e -> Doc Ann
+    default diagnosticMessage :: Pretty e => e -> Doc Ann
     diagnosticMessage = pretty
 
     diagnosticMarkers :: e -> [ElaraMarker]
@@ -60,29 +61,44 @@ class Typeable e => ElaraDiagnostic e where
     diagnosticNotes = const []
 
 data ElaraSeverity = ErrorSeverity | WarningSeverity
-    deriving (Eq, Show)
+    deriving (Eq, Ord, Show)
 
 data ElaraMarker = ElaraMarker
     { markerRegion :: SourceRegion
     , markerType :: ElaraMarkerType
-    , markerMessage :: Doc AnsiStyle
+    , markerMessage :: Doc Ann
     }
     deriving (Generic, Show)
 
 data ElaraMarkerType = PrimaryMarker | SecondaryMarker | InfoMarker
     deriving (Eq, Show)
 
-data ElaraNote = Note (Doc AnsiStyle) | Hint (Doc AnsiStyle)
+data ElaraNote = Note (Doc Ann) | Hint (Doc Ann)
     deriving (Generic, Show)
 
 data ElaraReport = ElaraReport
     { reportSeverity :: ElaraSeverity
     , reportCode :: Maybe ErrorCode
-    , reportMessage :: Doc AnsiStyle
+    , reportMessage :: Doc Ann
     , reportMarkers :: [ElaraMarker]
     , reportNotes :: [ElaraNote]
     }
     deriving (Generic, Show)
+
+{- | Remove duplicate reports, needed since one compiler run can potentially report the same error
+multiple times, e.g. once when it is thrown and once when a memoised failure is rethrown.
+
+TODO: revisit and evaluate if this is really necessary
+-}
+dedupeReports :: [ElaraReport] -> [ElaraReport]
+dedupeReports = ordNubOn key
+  where
+    key r =
+        ( reportSeverity r
+        , prettyToUnannotatedText <$> reportCode r
+        , prettyToUnannotatedText (reportMessage r)
+        , markerRegion <$> reportMarkers r
+        )
 
 -- | A type-erased error that implements 'ElaraDiagnostic' and 'Exception'.
 data ElaraError = forall e. (Exception e, ElaraDiagnostic e) => ElaraError e

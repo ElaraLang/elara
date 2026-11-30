@@ -19,6 +19,7 @@ module Elara (
 
     -- * Utilities for working with the compiler environment
     withCompilerEnv,
+    withCompilerEnvWithOverlay,
     resolveModules,
     dumpStages,
     emitJVM,
@@ -56,6 +57,7 @@ import Elara.JVM.Stdlib (jvmStdlibClasses)
 import Elara.Logging (LogConfig (..), LogLevel (Info), StructuredDebug, getLogConfigFromEnv, ignoreStructuredDebug, logDebug, structuredDebugToLogWith)
 import Elara.Query.Effects (QueryEffects)
 import Elara.Settings (CompilerSettings (..), DumpTarget (..))
+import Elara.SourceFiles (SourceFileOverlay, SourceFiles, SourcePath (..), runSourceFiles)
 import Print
 import Prelude hiding (reader)
 
@@ -97,7 +99,7 @@ data CompileResult = CompileResult
 compile ::
     ( Error ElaraError :> es
     , Writer [ElaraWarning] :> es
-    , Log (Doc AnsiStyle) :> es
+    , Log (Doc Ann) :> es
     , UniqueGen :> es
     , IOE :> es
     ) =>
@@ -131,7 +133,7 @@ withCompilerEnv ::
     ( Error ElaraError :> es
     , Writer [ElaraWarning] :> es
     , IOE :> es
-    , Log (Doc AnsiStyle) :> es
+    , Log (Doc Ann) :> es
     , HasCallStack
     ) =>
     -- | The settings to run the compiler with
@@ -140,7 +142,21 @@ withCompilerEnv ::
     Eff _ a ->
     -- | The result of the action, lifted into the effect stack
     Eff es a
-withCompilerEnv settings action = do
+withCompilerEnv = withCompilerEnvWithOverlay mempty
+
+-- | 'withCompilerEnv', but accepting an in-memory overlay file system that will be prioritised over the files on disk (useful for LSP buffers).
+withCompilerEnvWithOverlay ::
+    ( Error ElaraError :> es
+    , Writer [ElaraWarning] :> es
+    , IOE :> es
+    , Log (Doc Ann) :> es
+    , HasCallStack
+    ) =>
+    SourceFileOverlay ->
+    CompilerSettings ->
+    Eff _ a ->
+    Eff es a
+withCompilerEnvWithOverlay overlay settings action = do
     logConfig <- liftIO getLogConfigFromEnv
     let shouldEnableLogging = elaraDebug || minLogLevel logConfig <= Info
         shouldTraceQueries = DumpQueryGraph `Set.member` settings.dumpTargets
@@ -150,18 +166,19 @@ withCompilerEnv settings action = do
     edgesVar <- liftIO $ newIORef Set.empty
     result <-
         runFileSystem $
-            uniqueGenToGlobalIO $
-                (if shouldEnableLogging then structuredDebugToLogWith logConfig else ignoreStructuredDebug) $
-                    Rock.runRock
-                        ( if shouldTraceQueries
-                            then
-                                Rock.Memo.tracingRules
-                                    currentQueryVar
-                                    edgesVar
-                                    (Rock.Memo.memoiseWithCycleDetection startedVar depsVar (Elara.Rules.rules settings))
-                            else Rock.Memo.memoiseWithCycleDetection startedVar depsVar (Elara.Rules.rules settings)
-                        )
-                        action
+            runSourceFiles overlay $
+                uniqueGenToGlobalIO $
+                    (if shouldEnableLogging then structuredDebugToLogWith logConfig else ignoreStructuredDebug) $
+                        Rock.runRock
+                            ( if shouldTraceQueries
+                                then
+                                    Rock.Memo.tracingRules
+                                        currentQueryVar
+                                        edgesVar
+                                        (Rock.Memo.memoiseWithCycleDetection startedVar depsVar (Elara.Rules.rules settings))
+                                else Rock.Memo.memoiseWithCycleDetection startedVar depsVar (Elara.Rules.rules settings)
+                            )
+                            action
     when shouldTraceQueries $ do
         edges <- liftIO $ readIORef edgesVar
         liftIO $ createDirectoryIfMissing True settings.outputDir
@@ -177,6 +194,7 @@ resolveModules ::
     , Writer [ElaraWarning] :> es
     , StructuredDebug :> es
     , FileSystem :> es
+    , SourceFiles :> es
     , UniqueGen :> es
     , IOE :> es
     , HasCallStack
@@ -187,7 +205,7 @@ resolveModules = do
     files <- toList <$> Rock.fetch Elara.Query.InputFiles
     for files $ \file -> do
         (New.Module _ m) <- Rock.fetch $ Elara.Query.ParsedFile file
-        pure (m.moduleName ^. unlocated, file)
+        pure (m.moduleName ^. unlocated, sourceFilePath file)
 
 -- | Dump whichever stages are enabled in 'CompilerSettings'.
 dumpStages ::
@@ -197,6 +215,7 @@ dumpStages ::
     , Writer [ElaraWarning] :> es
     , StructuredDebug :> es
     , FileSystem :> es
+    , SourceFiles :> es
     , UniqueGen :> es
     , IOE :> es
     , HasCallStack
@@ -213,7 +232,7 @@ dumpStages settings resolved = do
 
     when (DumpLexed `Set.member` dumpTargets) $ do
         lexed <- for files $ \file -> do
-            fmap (file,) $ Rock.fetch $ Elara.Query.LexedFile file
+            fmap (file,) $ Rock.fetch $ Elara.Query.LexedFile (SourcePath file)
         dumpGraph outDir lexed (toText . takeBaseName . fst) ".lexed.elr"
         logDebug "Dumped lexed files"
 
@@ -258,6 +277,7 @@ emitJVM ::
     , Writer [ElaraWarning] :> es
     , StructuredDebug :> es
     , FileSystem :> es
+    , SourceFiles :> es
     , UniqueGen :> es
     , IOE :> es
     , HasCallStack
@@ -286,6 +306,7 @@ runInterpreter ::
     , Writer [ElaraWarning] :> es
     , StructuredDebug :> es
     , FileSystem :> es
+    , SourceFiles :> es
     , UniqueGen :> es
     , IOE :> es
     ) =>

@@ -19,6 +19,7 @@ import Elara.Parse.Stream (TokenStream (..))
 import Elara.Query (Query (GetFileContents, LexedFile, ModulePath))
 import Elara.Query.Effects (QueryEffects)
 import Elara.ReadFile (FileContents (FileContents))
+import Elara.SourceFiles (SourcePath)
 import Rock (Rock, fetch)
 
 moduleParser :: Parser (Module SourceRegion Frontend)
@@ -27,7 +28,7 @@ moduleParser = module' <* eof
 getParsedFileQuery ::
     (QueryEffects es, Rock.Rock Elara.Query.Query :> es) =>
     HasCallStack =>
-    FilePath ->
+    SourcePath ->
     Eff
         es
         (Module SourceRegion Frontend)
