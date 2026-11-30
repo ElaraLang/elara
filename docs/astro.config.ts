@@ -43,7 +43,9 @@ export default defineConfig({
       },
       // Haddock gets copied into /haddock/ after the Astro build, so the validator can't see it and would complain
       plugins: [
-        codeblocks({ runnable: { runtimes: { elara: './src/live/runtime.ts' } } }),
+        codeblocks({
+          notation: { comments: { elara: ['--', '/- -/'] } },
+        }),
         starlightLinksValidator({ exclude: ['/haddock/', '/haddock/**'] }),
       ],
       sidebar: [

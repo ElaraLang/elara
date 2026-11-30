@@ -24,7 +24,7 @@ The following tokens trigger a layout check:
 
 **Example:**
 
-```elara
+```elara whitespace
 let pythagoras a b =
     let a2 = a * a
     let b2 = b * b
@@ -35,7 +35,7 @@ In this example, the `=` after `let pythagoras a b` triggers a layout expectatio
 
 Lines that are indented to the same level as the new block are considered part of that block, and treated as separate statements, i.e. as if they were separated by semicolons.
 
-```hs
+```elara
 -- Treated as 3 separate statements
 let a = 1
 let b = 2
@@ -46,7 +46,7 @@ let c = 3
 
 To continue a single expression across multiple lines, make sure the subsequent lines are indented further than the initial line.
 
-```hs
+```elara whitespace
 let sum =
     1 + 2 +
       3 + 4 -- Indented further, so it continues the expression
@@ -54,10 +54,10 @@ let sum =
 
 If you wrote it like this instead:
 
-```hs
+```elara whitespace
 let sum =
     1 + 2 +
-    3 + 4 -- Same indentation, so treated as separate statements
+    3 + 4 -- [!code error] Same indentation, so treated as a separate statement
 ```
 
 The compiler would treat `3 + 4` as a separate statement, leading to an error.
@@ -68,7 +68,7 @@ The layout rule can be ignored if the entire block is defined on the same line. 
 
 This allows for concise inline definitions:
 
-```hs
+```elara
 let add x y = x + y  -- No newline after '=', so no block is created
 ```
 
@@ -80,7 +80,7 @@ You can freely indent inside delimiters without affecting the layout, as long as
 
 If you start a layout block inside a pair of delimiters, the block is automatically closed when the closing delimiter is reached.
 
-```hs
+```elara
 let x = (
     let y = 10
     y * 2
@@ -95,7 +95,7 @@ While not typically recommended, you can disable the layout system entirely by u
 
 When using explicit layout, the indentation rules are ignored.
 
-```hs
+```elara
 let pythagoras a b = {
     let a2 = a * a;
  let b2 = b * b;
@@ -107,7 +107,7 @@ This code is valid despite the inconsistent indentation because the braces and s
 
 Using explicit layout disables layout entirely, including for child blocks. For example, the following code is valid:
 
-```hs
+```elara
 let main =
     let x = 10
     let y = { let i = x * 2; i + 1; } -- Explicit block for y
@@ -116,11 +116,11 @@ let main =
 
 but the following code is not:
 
-```hs
+```elara
 let main = {
     let x = 10;
     let f n =
-        sqrt n  -- Error: Cannot use indentation inside explicit block!
+        sqrt n  -- [!code error] Cannot use indentation inside an explicit block
     f x;
 }
 ```
