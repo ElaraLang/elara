@@ -35,6 +35,7 @@ As such, breaking changes may occur between minor versions until a stable releas
 - *(cli)* Print compiler messages to stderr - ([aa14f90](https://github.com/ElaraLang/elara/commit/aa14f900a21a90f03fef414892047b48d851af7d)) 
 - *(core)* Unalias both sides when comparing Core types - ([171d357](https://github.com/ElaraLang/elara/commit/171d357e7906f78640c57241b145f038bb5a77eb)) 
 - *(core)* Nicer pretty output of core - ([57844a0](https://github.com/ElaraLang/elara/commit/57844a0cc705e23dabe1f45f90a0b6044ac8eead)) 
+- *(core-to-core)* Do not lift top level lambdas - ([b7d3ea1](https://github.com/ElaraLang/elara/commit/b7d3ea144e6cb745f3e7cb9c810c06a8aea6ee6f)) 
 - *(examples)* Json parser type error - ([6d89800](https://github.com/ElaraLang/elara/commit/6d89800dab3c31bb46b8bb1dd2de8d794a7b1845)) 
 - *(examples)* Make source.elr compile - ([5bfd77a](https://github.com/ElaraLang/elara/commit/5bfd77a3428c026f8545c0c34f5cf2efe6523d19)) 
 - *(examples)* Repair `higher-order` and `pattern_matching` - ([42823ff](https://github.com/ElaraLang/elara/commit/42823ffb7c328a3e0c2224ff6906b5079bcd5ed3)) 
@@ -129,6 +130,7 @@ As such, breaking changes may occur between minor versions until a stable releas
 - Better error on javac failure - ([e1dea19](https://github.com/ElaraLang/elara/commit/e1dea19fe9c6b0294a67a85b702b9e1c441b65fa)) 
 - Move shared hedgehog generators into an internal library - ([fed82e9](https://github.com/ElaraLang/elara/commit/fed82e9dc1f52e3da02091bf4df5f97c49c55336)) 
 - Generate unescaped char literals in `genCharLiteral` - ([fc18950](https://github.com/ElaraLang/elara/commit/fc1895062a0195e20b9e2f63fcf6942e6ff9d4e2)) 
+- Verify that top-level lambdas don't get lifted - ([52e3e01](https://github.com/ElaraLang/elara/commit/52e3e01fc0f2e5ba159ef7e44898a004ac86da5b)) 
 
 ### ⚙️ Miscellaneous Tasks
 
