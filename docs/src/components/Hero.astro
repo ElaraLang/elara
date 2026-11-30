@@ -1,0 +1,33 @@
+---
+import Default from "@astrojs/starlight/components/Hero.astro";
+import LiveCode from "./LiveCode.astro";
+
+// don't override the hero for stuff like the 404 page
+const isHome = Astro.locals.starlightRoute.id === "";
+---
+
+{
+  isHome ? (
+    <div class="split-hero">
+      <Default />
+      <LiveCode name="shapes" collapse="1-4" />
+    </div>
+  ) : (
+    <Default />
+  )
+}
+
+<style>
+  .split-hero :global(.hero) {
+    grid-template-columns: 100%;
+  }
+
+  @media (min-width: 72rem) {
+    .split-hero {
+      display: grid;
+      grid-template-columns: 2fr 3fr;
+      gap: 3rem;
+      align-items: start;
+    }
+  }
+</style>

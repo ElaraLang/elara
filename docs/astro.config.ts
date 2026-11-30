@@ -38,6 +38,9 @@ export default defineConfig({
       editLink: { baseUrl: `https://github.com/${repo}/edit/main/docs/` },
       lastUpdated: true,
       customCss: ['./src/styles/custom.css'],
+      components: {
+        Hero: './src/components/Hero.astro',
+      },
       // Haddock gets copied into /haddock/ after the Astro build, so the validator can't see it and would complain
       plugins: [
         codeblocks({ runnable: { runtimes: { elara: './src/live/runtime.ts' } } }),
