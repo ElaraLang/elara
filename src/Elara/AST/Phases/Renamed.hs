@@ -133,6 +133,9 @@ instance PrettyPhase Renamed where
 
 instance PrettyExtensions Renamed where
     prettyExpressionExtension = prettyRenamedExprExt
+    isParenthesised = \case
+        RenamedInParens _ -> True
+        _ -> False
     prettyPatternExtension = absurd
     prettyTypeSyntaxExtension = absurd
     prettyDeclBodyExtension = absurd
