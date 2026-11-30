@@ -18,3 +18,19 @@ header.header {
 .sl-link-card:hover {
   border-color: var(--brand-purple);
 }
+
+.hs-ref {
+  font-weight: 500;
+  text-decoration-style: dotted;
+  text-underline-offset: 0.2em;
+}
+
+.hs-ref:hover {
+  text-decoration-style: solid;
+}
+
+/* For <Haddock> we sometimes want to merge several adjacent links into one fluid code block. */
+code .hs-ref code {
+  padding: 0;
+  background: none;
+}

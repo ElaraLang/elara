@@ -1,13 +1,29 @@
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { satteri } from '@astrojs/markdown-satteri';
 import starlight from '@astrojs/starlight';
 import { defineConfig } from 'astro/config';
 import d2 from 'astro-d2';
 import starlightLinksValidator from 'starlight-links-validator';
+import sourceLinks from './src/plugins/source-links.ts';
 
 const repo = 'ElaraLang/elara';
+const haddockDir = fileURLToPath(new URL('../haddocks/elara', import.meta.url));
+if (!existsSync(haddockDir))
+  console.warn('No Haddock build found, <Haddock> links cannot be validated. Run `just haddock`.');
 
 export default defineConfig({
   site: 'https://elaralang.org',
   trailingSlash: 'always',
+  vite: { define: { 'import.meta.env.HADDOCK_DIR': JSON.stringify(haddockDir) } },
+  markdown: {
+    processor: satteri({
+      mdastPlugins: [
+        // GitHub Actions set GITHUB_SHA, so source links are always permalinks to the commit the docs were built from.
+        sourceLinks(repo, process.env.GITHUB_SHA ?? 'main'),
+      ],
+    }),
+  },
   integrations: [
     d2({ experimental: { useD2js: true }, inline: true }),
     starlight({
@@ -21,7 +37,8 @@ export default defineConfig({
       editLink: { baseUrl: `https://github.com/${repo}/edit/main/docs/` },
       lastUpdated: true,
       customCss: ['./src/styles/custom.css'],
-      plugins: [starlightLinksValidator()],
+      // Haddock gets copied into /haddock/ after the Astro build, so the validator can't see it and would complain
+      plugins: [starlightLinksValidator({ exclude: ['/haddock/', '/haddock/**'] })],
       sidebar: [
         { label: 'Introduction', slug: 'compiler/introduction' },
         {
@@ -80,6 +97,11 @@ export default defineConfig({
               ],
             },
           ],
+        },
+        {
+          label: 'API (Haddock)',
+          link: '/haddock/',
+          attrs: { target: '_self' },
         },
       ],
     }),

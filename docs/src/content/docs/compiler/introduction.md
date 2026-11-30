@@ -7,4 +7,4 @@ This document provides an overview of the Elara compiler, its features, and its 
 
 ## Haddock Documentation
 
-Haddock documentation can be found in the API reference which can provide a useful supplement to this documentation.
+Haddock documentation can be found in the [API reference](/haddock/) which can provide a useful supplement to this documentation.
