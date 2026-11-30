@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { satteri } from '@astrojs/markdown-satteri';
 import starlight from '@astrojs/starlight';
@@ -12,6 +12,12 @@ const repo = 'ElaraLang/elara';
 const haddockDir = fileURLToPath(new URL('../haddocks/elara', import.meta.url));
 if (!existsSync(haddockDir))
   console.warn('No Haddock build found, <Haddock> links cannot be validated. Run `just haddock`.');
+
+// Replace the white with whatever the current colour is so it also works on a light theme
+const elaraIcon = readFileSync(new URL('./src/assets/logo-white.svg', import.meta.url), 'utf8').replace(
+  'fill:#fff',
+  'fill:currentColor',
+);
 
 export default defineConfig({
   site: 'https://elaralang.org',
@@ -45,6 +51,7 @@ export default defineConfig({
       plugins: [
         codeblocks({
           notation: { comments: { elara: ['--', '/- -/'] } },
+          fileIcons: { files: { '.elr': 'elara' }, icons: { elara: elaraIcon } },
         }),
         starlightLinksValidator({ exclude: ['/haddock/', '/haddock/**'] }),
       ],
