@@ -1,6 +1,6 @@
 import Prelude
 import Elara.Prim
-import List
+import List hiding (map) -- map is already defined!
 import String
 
 -- We can pattern match on recursive data structures like lists

@@ -1,0 +1,66 @@
+---
+/**
+ * A link to the Elara compiler's Haddock.
+ * Reads the output of `just haddock` to automatically link to the correct page of the referenced element.
+ *
+ * *Examples*
+ *   <Haddock module="Elara.Rename" />
+ *   <Haddock module="Elara.Rename" name="rename" />
+ *   <Haddock module="Elara.AST.Module" name="Module">Module SourceRegion Renamed</Haddock>
+ */
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+interface Props {
+  module: string;
+  /** A declaration in the module, prioritising types over constructors in the case of punning*/
+  name?: string;
+}
+
+const { module, name } = Astro.props;
+const dir = import.meta.env.HADDOCK_DIR;
+// haddock renders Elara.Rename as Elara-Rename.html
+const page = `${module.replaceAll(".", "-")}.html`;
+
+// name -> name or Module.name
+const qualified = name === undefined ? module : `${module}.${name}`;
+
+if (existsSync(dir) && !existsSync(join(dir, page)))
+  throw new Error(`<Haddock>: could not find module ${module}`);
+
+/**
+ * Convert a name to a haddock anchor based on its capitalisation
+ * e.g. `anchor('blah')` = '#v:blah', but `anchor('Blah')` = `#t:Blah`
+ * 
+ * This function also validates that the `name` is valid: we check that the haddock file for `module` does in fact contain 
+ * some element named `name`, otherwise throw an error
+ * @param name the element to anchor to
+ */
+function validateAndAnchor(name: string): string {
+  const encoded = name.replace(/[^\w:.]/g, (c) => `-${c.charCodeAt(0)}-`);
+
+  // if the name starts with a capital, we try types first, then values
+  // otherwise vice versa
+  const [first, second] = /^[A-Z:]/.test(name) ? ["t", "v"] : ["v", "t"];
+
+  if (!existsSync(dir)) return `#${first}:${encoded}`; // if the haddock directory doesn't exist just do a pure anchor
+
+  const html = readFileSync(join(dir, page), "utf8"); // read the haddock html being referenced
+
+  // find the first anchor which actually exists
+  const found = [first, second]
+    .map((namespace) => `${namespace}:${encoded}`)
+    .find((id) => html.includes(`id="${id}"`));
+
+  if (!found) throw new Error(`<Haddock>: ${qualified} does not exist on ${page}`);
+  return `#${found}`;
+}
+
+const href = `/haddock/elara/${page}${name === undefined ? "" : validateAndAnchor(name)}`;
+---
+
+<a class="hs-ref" href={href} title={`Haddock: ${qualified}`}>
+  <code>
+    <slot>{name ?? module}</slot>
+  </code>
+</a>

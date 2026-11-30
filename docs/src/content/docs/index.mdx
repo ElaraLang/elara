@@ -1,0 +1,24 @@
+---
+title: Elara
+description: Elara is a purely functional programming language targeting the JVM.
+template: splash
+hero:
+  tagline: A purely functional programming language for the JVM, with algebraic data types, pattern matching and type inference.
+  actions:
+    - text: Read the docs
+      link: /compiler/introduction/
+      icon: right-arrow
+    - text: View on GitHub
+      link: https://github.com/ElaraLang/elara
+      icon: external
+      variant: minimal
+---
+
+import { CardGrid, LinkCard } from "@astrojs/starlight/components";
+
+<CardGrid>
+  <LinkCard title="Language reference" href="/language/syntax/" description="Syntax, layout, annotations, and modules." />
+  <LinkCard title="Using the compiler" href="/compiler/usage/cli/" description="Build and run Elara programs from the command line." />
+  <LinkCard title="Compiler internals" href="/compiler/internals/setup/" description="How the compiler is put together, stage by stage." />
+  <LinkCard title="API (Haddock)" href="/haddock/" description="Generated documentation for the compiler's Haskell modules." />
+</CardGrid>

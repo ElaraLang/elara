@@ -1,0 +1,45 @@
+---
+title: Shunting
+---
+
+import Haddock from '~/components/Haddock.astro';
+
+The shunting stage resolves operator precedence and associativity, transforming flat sequences of infix operators into correctly nested expression trees. It converts binary operator syntax into curried prefix application - for example, `a + b` becomes `((+) a) b`.
+
+Operators are annotated with precedence (0–9) and associativity via source-level [annotations](/language/syntax/annotations/); when no annotation is present, the defaults are precedence 9 and left-associative.
+
+## Core Mechanisms
+
+The module-level entry point is `runGetShuntedModuleQuery`, which takes a <code><Haddock module="Elara.AST.Module" name="Module" /> <Haddock module="Elara.AST.Region" name="SourceRegion" /> <Haddock module="Elara.AST.Phases.Renamed" name="Renamed" /></code> and produces a <code><Haddock module="Elara.AST.Module" name="Module" /> <Haddock module="Elara.AST.Region" name="SourceRegion" /> <Haddock module="Elara.AST.Phases.Shunted" name="Shunted" /></code>. The per-expression entry point is <Haddock module="Elara.Shunt" name="fixExpr" />, which first calls <Haddock module="Elara.Shunt" name="fixOperators" /> to resolve precedence and associativity, then calls <Haddock module="Elara.Shunt" name="shuntExpr" /> to convert binary operators into curried prefix calls.
+
+### Operator Table
+
+Precedence levels are integers in the range 0–9, validated by <Haddock module="Elara.Shunt.Operator" name="mkPrecedence" />, with higher precedence binding tighter. The operator table is stored as <Haddock module="Elara.Shunt.Operator" name="OpTable" /> - a `Map` from location-ignored operator names to <Haddock module="Elara.Shunt.Operator" name="OpInfo" /> records containing precedence and associativity.
+
+Associativity is one of:
+
+- <Haddock module="Elara.Shunt.Operator" name="LeftAssociative" /> - `a + b + c` parses as `(a + b) + c`
+- <Haddock module="Elara.Shunt.Operator" name="RightAssociative" /> - `a :: b :: c` parses as `a :: (b :: c)`
+- <Haddock module="Elara.Shunt.Operator" name="NonAssociative" /> - cannot chain without explicit parentheses
+
+Operator info is fetched per-declaration via the <Haddock module="Elara.Query" name="GetOpInfo" /> query, which looks up `Fixity` and <Haddock module="Elara.Shunt.Operator" name="Associativity" /> annotations from [annotations](/language/syntax/annotations/) in the source. <Haddock module="Elara.Shunt" name="runGetOpTableInQuery" /> currently returns an empty map as a placeholder for future per-module operator scoping.
+
+### Algorithm
+
+<Haddock module="Elara.Shunt" name="fixOperators" /> recursively descends through expressions containing <Haddock module="Elara.AST.Extensions" name="BinaryOperatorExpression" /> nodes. The core logic lives in `reassoc'`: given two adjacent operators `o1` and `o2` with operands `e1`, `e2`, `e3`:
+
+- `o1` has higher precedence → left-associate
+- `o2` has higher precedence → right-associate
+- Equal precedence, same associativity → associate accordingly
+- Equal precedence, different associativity → error (<Haddock module="Elara.Shunt.Error" name="SamePrecedenceError" />)
+
+Parenthesised expressions preserve their boundaries and re-enter recursion. After restructuring, <Haddock module="Elara.Shunt" name="shuntExpr" /> converts each binary operator into a curried prefix call by applying the operator to the left operand, then applying the result to the right operand.
+
+## Error Handling
+
+When the shunting stage encounters problems, it throws a <Haddock module="Elara.Shunt.Error" name="ShuntError" />:
+
+- <Haddock module="Elara.Shunt.Error" name="SamePrecedenceError" />- operators with same precedence but different associativity
+- <Haddock module="Elara.Shunt.Error" name="LocalOperatorInfoNotSupported" /> - local operator references cannot carry operator info (for now?)
+
+There is also a <Haddock module="Elara.Shunt.Error" name="ShuntWarning" /> type with <Haddock module="Elara.Shunt.Error" name="UnknownPrecedence" />, when an operator is declared without a precedennce annotation.

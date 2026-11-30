@@ -32,7 +32,7 @@ import Elara.Error
 import Elara.Error.Diagnose (diagnoseStyle, reportsToDiagnostic)
 import Elara.JVM.Run (runJVMOutput)
 import Elara.LSP (runLanguageServer)
-import Elara.Pipeline (runLogToStdoutAndFile)
+import Elara.Pipeline (runLogToStderrAndFile)
 import Elara.Settings (CompilerSettings (..), DumpTarget (..))
 import Print (printPretty)
 import Prelude hiding (reader)
@@ -204,6 +204,7 @@ main :: IO ()
 main = do
     hSetBuffering stdout NoBuffering
     hSetEncoding stdout utf8
+    hSetEncoding stderr utf8
     Instructions dispatch settings <-
         runSettingsParser Elara.version "Elara Compiler"
 
@@ -211,7 +212,6 @@ main = do
         DispatchBuild mainFile target -> compile mainFile (Elara.CompileAndEmit (targetToBackend target)) settings
         DispatchRun mainFile target -> compile mainFile (Elara.CompileAndRun (targetToBackend target)) settings
         DispatchLsp -> do
-            -- we don't use 'runReporting' here since that prints to stdout, which would confuse the LSP client
             resolvedStdlib <- runEff . runTemporary . runFileSystem . runError @ElaraError $ Stdlib.resolveStdlibDir settings.stdlibDir
             case resolvedStdlib of
                 Left (_, err) -> do
@@ -220,10 +220,10 @@ main = do
                 Right stdlibDir -> do
                     code <- runLanguageServer (toCompilerSettings Nothing stdlibDir settings)
                     exitWith (if code == 0 then ExitSuccess else ExitFailure code)
-        DispatchStdlibPath -> void $ runReporting $ do
+        DispatchStdlibPath -> runReporting $ do
             dir <- Stdlib.resolveStdlibDir settings.stdlibDir
             liftIO $ putStrLn dir
-        DispatchStdlibEject dir -> void $ runReporting $ do
+        DispatchStdlibEject dir -> runReporting $ do
             Stdlib.ejectStdlib dir
             liftIO $
                 printPretty $
@@ -237,34 +237,33 @@ compile mainFile action settings = run `finally` cleanup
   where
     run = do
         start <- getCPUTime
-        mResult <- runReporting $ do
+        result <- runReporting $ do
             stdlibDir <- Stdlib.resolveStdlibDir settings.stdlibDir
             let compilerSettings = toCompilerSettings (Just mainFile) stdlibDir settings
-            result <- uniqueGenToGlobalIO $ runLogToStdoutAndFile $ Elara.compile compilerSettings action
+            result <- uniqueGenToGlobalIO $ runLogToStderrAndFile $ Elara.compile compilerSettings action
             when (action == Elara.CompileAndRun Elara.JVM) $
                 runJVMOutput compilerSettings.outputDir
             pure result
 
-        whenJust mResult $ \result -> do
-            end <- getCPUTime
-            let t :: Double
-                t = fromIntegral (end - start) * 1e-9
-                verb = case action of
-                    Elara.CompileOnly -> "compiled"
-                    Elara.CompileAndEmit _ -> "compiled"
-                    Elara.CompileAndRun _ -> "ran"
-            printPretty
-                ( Style.varName "Successfully"
-                    <+> verb
-                    <+> Style.punctuation (pretty (length result.sourceFiles))
-                    <> " source files in "
-                    <> Style.punctuation (fromString (printf "%.2f" t) <> "ms!")
-                )
+        end <- getCPUTime
+        let t :: Double
+            t = fromIntegral (end - start) * 1e-9
+            verb = case action of
+                Elara.CompileOnly -> "compiled"
+                Elara.CompileAndEmit _ -> "compiled"
+                Elara.CompileAndRun _ -> "ran"
+        printPretty
+            ( Style.varName "Successfully"
+                <+> verb
+                <+> Style.punctuation (pretty (length result.sourceFiles))
+                <> " source files in "
+                <> Style.punctuation (fromString (printf "%.2f" t) <> "ms!")
+            )
 
 {- | Run an action with the compiler's error and warning handling, printing any diagnostics it produces.
-Returns 'Nothing' if it failed with an error.
+Exits with a failure code if it failed with an error.
 -}
-runReporting :: Eff '[Error ElaraError, Writer [ElaraWarning], FileSystem, Temporary, Process, IOE] a -> IO (Maybe a)
+runReporting :: Eff '[Error ElaraError, Writer [ElaraWarning], FileSystem, Temporary, Process, IOE] a -> IO a
 runReporting action = do
     (reports, mResult) <- runEff $ runProcess $ runTemporary $ runFileSystem $ do
         (elaraResult, warnings) <- runWriter @[ElaraWarning] $ runError @ElaraError action
@@ -279,9 +278,9 @@ runReporting action = do
 
     unless (null reports) $ do
         diag <- reportsToDiagnostic (dedupeReports reports)
-        printDiagnostic' stdout WithUnicode (TabSize 4) diagnoseStyle diag
+        printDiagnostic' stderr WithUnicode (TabSize 4) diagnoseStyle diag
 
-    pure mResult
+    maybe exitFailure pure mResult
 
 cleanup :: IO ()
 cleanup = resetGlobalUniqueSupply

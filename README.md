@@ -5,14 +5,14 @@ A Haskell-like purely functional language for the JVM
 
 <p align="center">
   <a href="https://github.com/ElaraLang/elara/actions/workflows/ci.yaml"><img alt="CI" src="https://github.com/ElaraLang/elara/actions/workflows/ci.yaml/badge.svg?branch=main"></a>
-  <a href="https://elara.readthedocs.io/en/latest/"><img alt="Docs" src="https://readthedocs.org/projects/elara/badge/?version=latest"></a>
+  <a href="https://github.com/ElaraLang/elara/actions/workflows/site.yaml"><img alt="Docs" src="https://github.com/ElaraLang/elara/actions/workflows/site.yaml/badge.svg?branch=main"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/github/license/ElaraLang/elara"></a>
   <a href="https://discord.gg/xu5gSTV"><img alt="Discord" src="https://img.shields.io/discord/735559528283766796?logo=discord&label=chat"></a>
 </p>
 
 <p align="center">
-  <a href="https://elara.readthedocs.io/en/latest/">Documentation</a> ·
-  <a href="https://elaralang.github.io/elara/">Compiler API reference</a> ·
+  <a href="https://elaralang.org/">Documentation</a> ·
+  <a href="https://elaralang.org/haddock/">Compiler API reference</a> ·
   <a href="examples/">Examples</a> ·
   <a href="https://discord.gg/xu5gSTV">Discord</a>
 </p>
@@ -83,7 +83,7 @@ chmod +x elara
 or build from source with [Nix](https://nixos.org/): `nix develop`, then `just run hello.elr` builds and runs it in one command.
 You'll also need a [JDK](https://whichjdk.com/) if using the JVM backend.
 
-For detailed build instructions see the [documentation](https://elara.readthedocs.io/en/latest/compiler/internals/setup.html)
+For detailed build instructions see the [documentation](https://elaralang.org/compiler/internals/setup/)
 
 **2. Write a program**
 
@@ -112,7 +112,7 @@ Elara is still in early stages. So far, we have a full working pipeline (parse �
 
 ## Contributing
 
-Contributions are always very welcome! Start with [`CONTRIBUTING.md`](CONTRIBUTING.md) and the [development setup](https://elara.readthedocs.io/en/latest/compiler/internals/setup.html), then look for issues labelled [`good first issue`](https://github.com/ElaraLang/elara/labels/good%20first%20issue). If you have questions, ask on [Discord](https://discord.gg/xu5gSTV).
+Contributions are always very welcome! Start with [`CONTRIBUTING.md`](CONTRIBUTING.md) and the [development setup](https://elaralang.org/compiler/internals/setup/), then look for issues labelled [`good first issue`](https://github.com/ElaraLang/elara/labels/good%20first%20issue). If you have questions, ask on [Discord](https://discord.gg/xu5gSTV).
 
 ## Library Acknowledgments
 

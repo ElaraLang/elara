@@ -1,0 +1,72 @@
+---
+title: Renaming
+---
+
+import Haddock from '~/components/Haddock.astro';
+
+The renaming stage resolves all names in the desugared AST to either qualified global references or alpha-unique local references. It processes module imports, builds a scope from imported declarations, and assigns unique identifiers to all locally-bound names to eliminate shadowing ambiguity.
+
+## Core Mechanisms
+
+The [`rename`](src:src/Elara/Rename.hs) function takes a <code><Haddock module="Elara.AST.Module" name="Module" /> <Haddock module="Elara.AST.Region" name="SourceRegion" /> <Haddock module="Elara.AST.Phases.Desugared" name="Desugared" /></code> and produces a <code><Haddock module="Elara.AST.Module" name="Module" /> <Haddock module="Elara.AST.Region" name="SourceRegion" /> <Haddock module="Elara.AST.Phases.Renamed" name="Renamed" /></code>, transforming every name into either a <Haddock module="Elara.AST.VarRef" name="Global">Global (Located (Qualified name))</Haddock> or a <Haddock module="Elara.AST.VarRef" name="Local">Local (Located (Unique name))</Haddock>.
+
+### Name Resolution
+
+Unqualified names (e.g. `foo`) are looked up in the <Haddock module="Elara.Rename.State" name="RenameState" /> scope maps, which map simple names to all possible references. Qualified names (e.g. `Module.foo`) are validated against the referenced module's exports via [`ensureExistsAndExposed`](src:src/Elara/Rename.hs), which checks both that the name exists and that it is part of the module's public exports.
+
+### Module Imports
+
+Import processing in [`addModuleToContext`](src:src/Elara/Rename.hs) operates in two phases:
+
+1. **Filter exports**: The imported module's public exports are computed by filtering its declarations against its exposing list.
+2. **Apply import clause**: The filtered exports are then matched against the import list with validation that explicitly named imports are actually exported.
+
+Unqualified imports add declarations directly to scope. Qualified imports only add the principal type (a type whose name matches the last segment of the module name) to the unqualified scope, and everything else is only accessible via qualified references.
+
+### Primitive Injection
+
+<Haddock module="Elara.Prim.Rename" name="primitiveRenameState" /> pre-populates the scope with all opaque primitive types (Int, Float, Double, String, Char, IO) as <Haddock module="Elara.AST.VarRef" name="Global" /> references. 
+
+No variables or constructors are pre-populated: wired-in types such as `Bool`, `List`, `Tuple2`, and `Unit` are resolved through normal import processing or syntactic sugar desugaring.
+
+### Syntactic Sugar
+
+Some syntactic sugar is desugared at rename time:
+
+- <Haddock module="Elara.AST.Types" name="TUnit" /> types are desugared to `Elara.Prim.Unit`
+- Tuple expressions are desugared to applications of `Elara.Prim.Tuple2` (and `Tuple3`, etc.)
+- List syntax is desugared to chains of `Elara.Prim.Cons` terminated by `Elara.Prim.Nil`
+- Blocks (<Haddock module="Elara.AST.Phases.Desugared" name="DesugaredBlock" />) are lowered statement by statement, replacing statements with normal and monadic expressions:
+  - `let x = v; rest` becomes `let x = v in rest`
+  - `let! x = v; rest` becomes `v >>= \x -> rest`
+  - `e; rest` becomes `e >>= \ignored -> rest`
+
+- `let! x = v in body` becomes `v >>= \x -> body`
+
+## Scope Management
+
+The <Haddock module="Elara.Rename.State" name="RenameState" /> maintains three scope maps:
+
+- <Haddock module="Elara.Rename.State" name="varNames" />: `Map VarName (NonEmpty (VarRef VarName))` - value and constructor names
+- <Haddock module="Elara.Rename.State" name="typeNames" />: `Map TypeName (NonEmpty (VarRef TypeName))` - type names
+- `typeVars`: `Map LowerAlphaName (Unique LowerAlphaName)` - type variables
+
+Declarations are wrapped with <Haddock module="Effectful.State.Extra" name="scoped" /> to isolate their bindings. Let bindings, lambda parameters, and pattern matches add local entries with <Haddock module="Effectful.State.Extra" name="locally" />. Type variables in type declarations and annotations are uniquified and added to `typeVars`. Data constructors are added to <Haddock module="Elara.Rename.State" name="varNames" /> during import processing and module declaration scanning.
+
+## Unique Generation
+
+The [`uniquify`](src:src/Elara/Rename.hs) function calls <Haddock module="Elara.Data.Unique.Effect" name="makeUnique" /> to assign a fresh unique suffix to each bound variable, preventing name clashes from shadowing. Source location metadata is preserved on the uniquified name.
+
+## Error Handling
+
+When the renamer encounters problems, it throws a <Haddock module="Elara.Rename.Error" name="RenameError" />:
+
+- `UnknownName` - name not found in scope
+- <Haddock module="Elara.Rename.Error" name="AmbiguousVarName" /> / <Haddock module="Elara.Rename.Error" name="AmbiguousTypeName" /> - name matches multiple unqualified imports
+- <Haddock module="Elara.Rename.Error" name="UnknownModule" /> - imported module does not exist
+- `ModuleNameMismatch` - module name does not match file path
+- <Haddock module="Elara.Rename.Error" name="NonExistentModuleDeclaration" /> - module declaration does not exist
+- <Haddock module="Elara.Rename.Error" name="UnknownTypeVariable" /> - type variable not in scope
+- <Haddock module="Elara.Rename.Error" name="RecursiveTypeAlias" /> - a type alias directly or indirectly references itself
+- <Haddock module="Elara.Rename.Error" name="QualifiedInWrongModule" /> - a qualified declaration is used in the wrong module
+- <Haddock module="Elara.Rename.Error" name="UnknownCurrentModule" /> - internal error when the current module cannot be determined

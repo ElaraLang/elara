@@ -1,0 +1,35 @@
+---
+/**
+ * A code block for an example piece of Elara code, with a button that runs it in the browser using the wasm build of the compiler.
+ * The code comes from `src/examples/`.
+ *
+ * *Example*
+ *   <LiveCode name="currying" />
+ */
+import { Code } from "@astrojs/starlight/components";
+
+const files = import.meta.glob<string>("../examples/*.elr", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+});
+
+interface Props {
+  /** A file name, without the .elr extension */
+  name: string;
+  /** Extra code block attributes, e.g. "hidden={1-4}" */
+  meta?: string;
+}
+
+const { name, meta = "" } = Astro.props;
+const code = files[`../examples/${name}.elr`]?.trimEnd();
+if (code === undefined)
+  throw new Error(`<LiveCode name="${name}">: there is no ${name}.elr`);
+---
+
+<Code
+  code={code}
+  lang="elara"
+  title={`${name}.elr`}
+  meta={`runnable runnable.outputLang=ansi ${meta}`}
+/>

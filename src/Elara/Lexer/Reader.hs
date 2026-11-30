@@ -53,7 +53,7 @@ readToken = do
 {- | Lexes the whole input into tokens, not including the final 'TokenEOF', and dropping any 'isLayoutBreak' tokens
 at the end of the stream.
 
-See <https://elara.readthedocs.io/en/latest/compiler/internals/stages/lexing.html#end-of-input the lexing documentation> the rationale behind this.
+See <https://elaralang.org/compiler/internals/stages/lexing/#end-of-input the lexing documentation> the rationale behind this.
 -}
 readTokens :: LexMonad [Lexeme]
 readTokens = logDebugWith "readTokens" $ dropWhileEnd (isLayoutBreak . view unlocated) <$> readUntilEof

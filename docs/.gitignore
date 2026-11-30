@@ -1,1 +1,5 @@
-book
+node_modules/
+dist/
+.astro/
+public/d2/
+public/live/

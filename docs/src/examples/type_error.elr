@@ -1,0 +1,5 @@
+import Elara.Prim
+import Prelude
+
+-- [!error /"hello"/] E3011: expected argument 2 of `(+)` to have type `Int`, but it has type `String`
+let main = println (1 + "hello")

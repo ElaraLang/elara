@@ -20,7 +20,7 @@ just test
 just run examples/<file>.elr
 ```
 
-Full instructions, including the non-Nix route, are in the [setup guide](https://elara.readthedocs.io/en/latest/compiler/internals/setup.html).
+Full instructions, including the non-Nix route, are in the [setup guide](https://elaralang.org/compiler/internals/setup/).
 
 > Building Elara needs a JDK on your `PATH`, because the JVM stdlib is compiled into the compiler. `nix develop` handles this for you, if you use Nix
 

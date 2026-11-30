@@ -45,3 +45,21 @@ install:
 test-grammar:
     npm ci --prefix editors/textmate
     cabal test {{ ghc_flags }} --test-show-details=streaming elara-grammar
+
+# Build the compiler's Haddock into haddocks/ (the docs site checks its links against it)
+haddock:
+    cabal haddock-project --hackage
+
+# Install the docs dependencies
+docs-install:
+    npm ci --prefix docs
+
+# Run the docs site locally.
+docs-dev: docs-install
+    npm --prefix docs run dev
+
+# Build the docs site into docs/dist.
+docs-build: docs-install
+    npm --prefix docs run check
+    npm --prefix docs run build
+    cp -R haddocks/. docs/dist/haddock
