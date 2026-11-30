@@ -1,0 +1,132 @@
+---
+title: Stages
+---
+
+import { CodeWalkthrough } from 'starlight-codeblocks/components';
+
+The compiler is divided into a series of stages, each responsible for a specific part of the compilation process. Each stage (usually) takes input from the previous stage and produces output for the next stage. The inputs are fetched using the [Query System](/compiler/internals/architecture/queries/)
+
+The stages are as follows:
+
+1. **[Lexing](/compiler/internals/stages/lexing/)**: The source code is tokenized into a stream of tokens.
+2. **[Parsing](/compiler/internals/stages/parsing/)**: The token stream is parsed into a Frontend AST.
+3. **[Desugaring](/compiler/internals/stages/desugaring/)**: High-level syntax is simplified into a somewhat more uniform Desugared AST. 
+4. **[Renaming](/compiler/internals/stages/renaming/)**: Names are resolved and qualified, some syntax sugar replaced by explicit primitive references.
+5. **[Shunting](/compiler/internals/stages/shunting/)**: Operator precedence and associativity are resolved.
+6. **[Type Inference](/compiler/internals/stages/type-inference/)**: Types are inferred and checked; kind inference is performed.
+7. **[ToCore](/compiler/internals/stages/to-core/)**: The typed AST is lowered to the Core intermediate representation.
+8. **[Core-to-Core](/compiler/internals/stages/core-to-core/)**: A series of Core transformation passes: optimisation, ANF conversion, closure lifting, and a second type checking pass.
+9. **[JVM Backend](/compiler/internals/stages/jvm-backend/)**: Finalised Core is lowered to JVM IR, then emitted as class files.
+
+## An example of every stage
+
+This shows the `area` function from the [homepage](../../index.mdx)
+going through every stage from source code to JVM IR.
+
+The code is based on real output from the compiler's [`--dump`](../usage/cli.md#dumping) flag,
+but simplified for clarity (e.g. shortening names, leaving out some detail), especially in the later stages which are quite verbose!
+
+<CodeWalkthrough>
+
+```elara step="Source"
+let area shape =
+    match shape with
+        Circle r -> 3 * (r * r)
+        Square n -> n * n
+```
+
+```elara step="Desugared"
+-- Function parameters become lambdas
+let area =
+    \shape -> match shape with
+        Circle r -> 3 * (r * r)
+        Square n -> n * n
+```
+
+```elara step="Renamed"
+-- Global names are explicitly qualified, local names are "uniquified"
+let Main.area =
+    \shape_1 -> match shape_1 with
+        Main.Circle r_2 -> 3 Elara.Prim.* (r_2 Elara.Prim.* r_2)
+        Main.Square n_3 -> n_3 Elara.Prim.* n_3
+```
+
+```elara step="Shunted"
+-- Operator precedence and associativity is resolved into normal prefix calls
+let Main.area =
+    \shape_1 -> match shape_1 with
+        Main.Circle r_2 -> Elara.Prim.(*) 3 (Elara.Prim.(*) r_2 r_2)
+        Main.Square n_3 -> Elara.Prim.(*) n_3 n_3
+```
+
+```elara step="Type checked"
+-- Every element is annotated with its inferred & checked type
+let Main.area : Shape -> Int =
+    \(shape_1 : Shape) -> match shape_1 with
+        Main.Circle (r_2 : Int) -> Elara.Prim.(*) 3 (Elara.Prim.(*) r_2 r_2)
+        Main.Square (n_3 : Int) -> Elara.Prim.(*) n_3 n_3
+```
+
+```elara step="Core"
+-- Everything is lowered into a simple, explicitly typed language (based on System F)
+Main.area : Shape -> Int =
+    \(shape_1 : Shape) ->
+        let shape_4 : Shape = shape_1
+        in match shape_4 with
+            Main.Circle (field_5 : Int) ->
+                let r_2 : Int = field_5
+                in Elara.Prim.* 3 (Elara.Prim.* r_2 r_2)
+            Main.Square (field_6 : Int) ->
+                let n_3 : Int = field_6
+                in Elara.Prim.* n_3 n_3
+```
+
+```elara step="Core-to-Core"
+-- We convert to A-Normal Form, perform lambda lifting, and other simplification & optimisations
+Main.area_lambda : Shape -> Int =
+    \(shape_1 : Shape) ->
+        let shape_4 : Shape = shape_1
+        in match shape_4 with
+            Main.Circle (field_5 : Int) ->
+                let r_2 : Int = field_5
+                in let var_7 : Int -> Int = Elara.Prim.* 3
+                in let var_8 : Int -> Int = Elara.Prim.* r_2
+                in let var_9 : Int = var_8 r_2
+                in var_7 var_9
+            Main.Square (field_6 : Int) ->
+                let n_3 : Int = field_6
+                in let var_10 : Int -> Int = Elara.Prim.* n_3
+                in var_10 n_3
+;
+Main.area : Shape -> Int =
+    let res_11 : Shape -> Int = Main.area_lambda
+    in res_11
+```
+
+```java step="JVM IR"
+// Match expressions become `instanceof` checks and jumps, closure creation made explicit
+static Integer area_lambda(Main.Shape shape) {
+  match_start:
+    if (shape instanceof Main.Circle) goto circle else goto not_circle;
+  circle:
+    r : Integer = shape.f0;
+    var_7 : Elara.Func = makeClosure(Elara.Prim, *, 3);
+    var_8 : Elara.Func = makeClosure(Elara.Prim, *, r);
+    var_9 : Integer = var_8.run(r);
+    result : Integer = var_7.run(var_9);
+    goto done;
+  not_circle:
+    if (shape instanceof Main.Square) goto square else goto fail;
+  fail:
+    result : Integer = PatternMatchFailedError();
+  square:
+    n : Integer = shape.f0;
+    var_10 : Elara.Func = makeClosure(Elara.Prim, *, n);
+    result : Integer = var_10.run(n);
+    goto done;
+  done:
+    return result;
+}
+```
+
+</CodeWalkthrough>
