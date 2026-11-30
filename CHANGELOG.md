@@ -9,13 +9,21 @@ As such, breaking changes may occur between minor versions until a stable releas
 
 ### 🚀 Features
 
+- *(grammar)* Add script to generate a TextMate grammar for Elara - ([1683648](https://github.com/ElaraLang/elara/commit/16836484939fc294d2b6ea9e4247eacdc4d5cc8c)) 
 - *(lexer)* Place layout break tokens at the end of the last real token - ([4423c1a](https://github.com/ElaraLang/elara/commit/4423c1a566c577abc901516c983787100d52a984)) 
 - *(lexer)* Stop closing open layout blocks at end of input - ([310d9da](https://github.com/ElaraLang/elara/commit/310d9dacbaf3bcbb6b19f5f4c6e5998af6a1f6e4)) 
+- *(lsp)* Add Elara<->LSP position and region converting boilerplate - ([cdc4e3a](https://github.com/ElaraLang/elara/commit/cdc4e3acf805229e2ed937dd331ee9293412d3d0)) 
+- *(lsp)* Add diagnostic mapping from elara to lsp - ([df6dab6](https://github.com/ElaraLang/elara/commit/df6dab6eb3c0f41068bd02d139076fad41f2636f)) 
+- *(lsp)* Add function to filter out duplicate errors - ([17f474b](https://github.com/ElaraLang/elara/commit/17f474b149dfef22e481b73e1314b8720138fa5e)) 
+- *(lsp)* Wire up basic LSP impl with error reporting and hover to display errors - ([597db37](https://github.com/ElaraLang/elara/commit/597db3759fa1ae7bfa64e7d8e4bb4f6a5530060e)) 
+- *(lsp)* Set up in-memory file system overlay effect - ([1d02855](https://github.com/ElaraLang/elara/commit/1d0285570e82d351b4d21a400e0278d8bd250f22)) 
+- *(lsp)* Check documents while typing before they're saved to disk - ([b0a9fb2](https://github.com/ElaraLang/elara/commit/b0a9fb2695e06cbe3a4aadaa424a729d668e5ee9)) 
 - *(parse)* Hint when a block's body isn't indented far enough - ([9b9a30d](https://github.com/ElaraLang/elara/commit/9b9a30dacc83b5a693fc228d42a451b8ec50ef58)) 
 - *(parse)* Report ExpectedIndentation (E0006) when a block body isn't indented - ([0c994af](https://github.com/ElaraLang/elara/commit/0c994afe9d39653ea305bea30757932d1d60f440)) 
 - *(stdlib)* Make elara source stdlib portable by bundling into binary - ([ecda257](https://github.com/ElaraLang/elara/commit/ecda257b9cd30d9723fad9a797a0607d38d35a8c)) 
 - *(stdlib)* Add `List.map` - ([130a5ae](https://github.com/ElaraLang/elara/commit/130a5ae19b2f2fdc8213001dcb4e8775a77a456a)) 
 - *(stdlib)* Make json_parser example round-trip - ([2ca4c48](https://github.com/ElaraLang/elara/commit/2ca4c48feaa11ce57e91d3836cb77731764afcce)) 
+- *(vscode)* Add a VS Code extension with highlighting and an LSP client - ([9067689](https://github.com/ElaraLang/elara/commit/90676898593e4407b921f360b1fb4586b94036b8)) 
 - Embed the JVM stdlib into the binary for more portabiltiy - ([36d2512](https://github.com/ElaraLang/elara/commit/36d2512b8200ece69f24c9a55bc73a4d0580e775)) 
 - Add `pure` IO prim - ([6cecf3b](https://github.com/ElaraLang/elara/commit/6cecf3b0a165f408212c967910d4b4d0b2337fce)) 
 - First draft of monadic let and let-in (`let!`) - ([7ed59bf](https://github.com/ElaraLang/elara/commit/7ed59bf409cdb460e4f9b1179351434db5cc5c15)) 
@@ -28,6 +36,8 @@ As such, breaking changes may occur between minor versions until a stable releas
 - *(examples)* Make source.elr compile - ([5bfd77a](https://github.com/ElaraLang/elara/commit/5bfd77a3428c026f8545c0c34f5cf2efe6523d19)) 
 - *(jvm)* Invalid unit literal code generated - ([8023b23](https://github.com/ElaraLang/elara/commit/8023b233ab3e38024d59e1cbe30bb5f5a27dab0f)) 
 - *(lexer)* Invalid octal prefix - ([3327287](https://github.com/ElaraLang/elara/commit/3327287b715255cb4b9a96d78a4a81ada0f372d9)) 
+- *(lexer)* Allow underscores in qualified module names - ([081b479](https://github.com/ElaraLang/elara/commit/081b479c74b568f60342aaf36242c152406ba9d5)) 
+- *(lexer)* Include the closing quote in string literal regions - ([e9b3aa6](https://github.com/ElaraLang/elara/commit/e9b3aa6926271cfb39cd112401ce9d03990912ad)) 
 - *(nix)* Pin managed latest/lower compiler to ghc912 - ([ab19502](https://github.com/ElaraLang/elara/commit/ab19502ae263ee86911417f6349498c8a515752f)) 
 - *(nix)* Strip GHC out of the elara release binary's closure - ([a6c8f47](https://github.com/ElaraLang/elara/commit/a6c8f47b992f8f42d1d7663556e16abbeb31d2fd)) 
 - *(nix)* Drop stale hedgehog 1.7 pin from managed lower overrides - ([f259891](https://github.com/ElaraLang/elara/commit/f25989149be40f57c11769bd0bc63782889582e3)) 
@@ -54,10 +64,12 @@ As such, breaking changes may occur between minor versions until a stable releas
 - *(error)* Rethrow errors with their original callstack - ([79ce482](https://github.com/ElaraLang/elara/commit/79ce482328bc2e31ee69922a9593034366fc2a50)) 
 - *(error)* Rethrow errors with their original callstack - ([8d8c1d4](https://github.com/ElaraLang/elara/commit/8d8c1d414a74fee8f1ca4efb54f181eba67c4de1)) 
 - *(interpreter)* :coffin: Remove likely dead `getArgs` impl - ([b0cdfcd](https://github.com/ElaraLang/elara/commit/b0cdfcdd9369d7b10b773e51e0841fafec9747c5)) 
+- *(modules)* Resolve imports by name on-demand rather than indexing all files in advance - ([2a1bddd](https://github.com/ElaraLang/elara/commit/2a1bddd06300ad08c95fe99e9abe7f13ac2779af)) 
 - *(nix)* Drop unused elara-bin output, flatten elara-static overrides - ([a8cdad2](https://github.com/ElaraLang/elara/commit/a8cdad20ae6249153636e44cfb2e14919132ae8d)) 
 - *(nix)* Split nix config into multiple files - ([42b072a](https://github.com/ElaraLang/elara/commit/42b072aea19fb8314824a20a4e5f8e458e94a122)) 
 - *(parser)* Build parse error reports directly rather than using diagnose - ([2e7e5ed](https://github.com/ElaraLang/elara/commit/2e7e5ed3dd25ef244bf558003b4ee7083b563301)) 
 - *(parser)* Describe layout tokens by meaning in error messages - ([a97e83f](https://github.com/ElaraLang/elara/commit/a97e83fc5d392ce04886a1b89bf04d59ce04a26b)) 
+- *(pretty)* Replace `AnsiStyle` with terminal-agnostic `Doc` annotation - ([912dffe](https://github.com/ElaraLang/elara/commit/912dffe7e7de7f45c8b2c2415e2075c4d299d9cb)) 
 - *(query)* Forbid location information in query keys, refactor - ([c94f03e](https://github.com/ElaraLang/elara/commit/c94f03e49e9e2bce38cd2b79ccab71192d7f50c9)) 
 - *(rock)* Simplify query structure by making all queries use the same effect stack - ([e0bf267](https://github.com/ElaraLang/elara/commit/e0bf2673e63d8a731e408f8ca0d7ae3dd16cb64a)) 
 - *(shunt)* Key GetOpInfo on unlocated names - ([d07e2e7](https://github.com/ElaraLang/elara/commit/d07e2e7515a024c522c07d85ad5d95341cfff2e4)) 
@@ -88,9 +100,13 @@ As such, breaking changes may occur between minor versions until a stable releas
 
 ### 🧪 Testing
 
+- *(grammar)* Add utilities for testing the TextMate grammar against the real lexer - ([5cb9d06](https://github.com/ElaraLang/elara/commit/5cb9d063b85fe8345125c328d7f781c17c8b1437)) 
+- *(lexer)* Add octal int test cases - ([0b6f357](https://github.com/ElaraLang/elara/commit/0b6f35746bc50ac3f54a48639cbf78b1d3aeaad1)) 
 - *(type-infer)* Add tests for generalisation behaviour - ([7726cd7](https://github.com/ElaraLang/elara/commit/7726cd729f971fc3ec88328f469ad48f8dfdab04)) 
 - Add golden test checking for an annotation that doesn't exist - ([1235058](https://github.com/ElaraLang/elara/commit/123505850fddf29d4f345162aeacb5deef6b62f7)) 
 - Better error on javac failure - ([e1dea19](https://github.com/ElaraLang/elara/commit/e1dea19fe9c6b0294a67a85b702b9e1c441b65fa)) 
+- Move shared hedgehog generators into an internal library - ([fed82e9](https://github.com/ElaraLang/elara/commit/fed82e9dc1f52e3da02091bf4df5f97c49c55336)) 
+- Generate unescaped char literals in `genCharLiteral` - ([fc18950](https://github.com/ElaraLang/elara/commit/fc1895062a0195e20b9e2f63fcf6942e6ff9d4e2)) 
 
 ### ⚙️ Miscellaneous Tasks
 
@@ -118,6 +134,7 @@ As such, breaking changes may occur between minor versions until a stable releas
 - Replace hix bounds jobs with dependency-update job - ([6cd1094](https://github.com/ElaraLang/elara/commit/6cd10940668cfdc8e416dcf77896b9b879e973a1)) 
 - Check that static binaries don't depend on anything from nix store - ([cd8c8a8](https://github.com/ElaraLang/elara/commit/cd8c8a8cfd4615216667597a8129868f79cb5a7c)) 
 - Tweak comment - ([b7dac81](https://github.com/ElaraLang/elara/commit/b7dac814a57cedfbda5aa28d7cc82dfe1548b60e)) 
+- Setup biome for typescript linting - ([25c9304](https://github.com/ElaraLang/elara/commit/25c9304da7b268c579f4eddeeca107031e39ef71)) 
 
 ### Build
 
@@ -147,6 +164,12 @@ As such, breaking changes may occur between minor versions until a stable releas
 - Make .envrc accept-flake-config - ([8bcf034](https://github.com/ElaraLang/elara/commit/8bcf034d3ad88484b7baa424cdb56b12a82dfa03)) 
 - Migrate from hix to haskell.nix - ([6976820](https://github.com/ElaraLang/elara/commit/6976820a224c7d4eb422dc47f03c84ed1451ec3f)) 
 - Add `just bump-index-state` - ([07a7f2c](https://github.com/ElaraLang/elara/commit/07a7f2c2b4b18863870c5f08c6cb53ce1f8efe8d)) 
+- Add `lsp` dependencies - ([fd3ca3f](https://github.com/ElaraLang/elara/commit/fd3ca3fab181099c2f8b6c763873a9726a77e0db)) 
+- Add zlib dependency - ([9ea0936](https://github.com/ElaraLang/elara/commit/9ea09367b673a1aedc06f0212db184da0f015deb)) 
+- Add Justfile shortcut to `cabal install` - ([f5145c8](https://github.com/ElaraLang/elara/commit/f5145c8a1912e976680b9552bd8e4ac40b0295ab)) 
+- Add nodejs to the devshell - ([fb41bca](https://github.com/ElaraLang/elara/commit/fb41bcaa11ca437c9e7c30dd6905e4f18f650eb7)) 
+- Typecheck editors/ in `nix flake check` - ([ce56bfa](https://github.com/ElaraLang/elara/commit/ce56bfabc64d12a1bd3a82413cfab3f2285abd69)) 
+- Use the repo stdlib in the dev environment - ([f77d82c](https://github.com/ElaraLang/elara/commit/f77d82c22c29e2f33da5e56e279b9968ec668aac)) 
 
 ### Stdlib
 
