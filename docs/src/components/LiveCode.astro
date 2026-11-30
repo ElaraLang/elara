@@ -1,38 +1,35 @@
 ---
 /**
  * A code block for an example piece of Elara code, with a button that runs it in the browser using the wasm build of the compiler.
- *
- * For simplicity in the short term, this can only show code that exists in the `examples/` directory.
+ * The code comes from `src/examples/`.
  *
  * *Example*
  *   <LiveCode name="currying" />
  */
 import { Code } from "@astrojs/starlight/components";
 
-const files = import.meta.glob<string>("../../../examples/*.elr", {
+const files = import.meta.glob<string>("../examples/*.elr", {
   query: "?raw",
   import: "default",
   eager: true,
 });
 
 interface Props {
-  /** A file in examples/, without the .elr extension */
+  /** A file name, without the .elr extension */
   name: string;
-  /** Line ranges to fold by default, e.g. "1-4, 20-33" */
-  collapse?: string;
+  /** Extra code block attributes, e.g. "hidden={1-4}" */
+  meta?: string;
 }
 
-const { name, collapse } = Astro.props;
-const path = `examples/${name}.elr`;
-const code = files[`../../../${path}`]?.trimEnd();
+const { name, meta = "" } = Astro.props;
+const code = files[`../examples/${name}.elr`]?.trimEnd();
 if (code === undefined)
-  throw new Error(`<LiveCode name="${name}">: there is no ${path}`);
+  throw new Error(`<LiveCode name="${name}">: there is no ${name}.elr`);
 ---
 
 <Code
   code={code}
   lang="elara"
-  title={path}
-  collapse={collapse}
-  meta="runnable runnable.outputLang=ansi"
+  title={`${name}.elr`}
+  meta={`runnable runnable.outputLang=ansi ${meta}`}
 />

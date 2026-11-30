@@ -10,7 +10,7 @@ const isHome = Astro.locals.starlightRoute.id === "";
   isHome ? (
     <div class="split-hero">
       <Default />
-      <LiveCode name="shapes" collapse="1-4" />
+      <LiveCode name="shapes" meta='hidden={1-4} runnable.button="title"' />
     </div>
   ) : (
     <Default />
