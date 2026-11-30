@@ -23,6 +23,7 @@ As such, breaking changes may occur between minor versions until a stable releas
 ### 🐛 Bug Fixes
 
 - *(core)* Unalias both sides when comparing Core types - ([171d357](https://github.com/ElaraLang/elara/commit/171d357e7906f78640c57241b145f038bb5a77eb)) 
+- *(core)* Nicer pretty output of core - ([57844a0](https://github.com/ElaraLang/elara/commit/57844a0cc705e23dabe1f45f90a0b6044ac8eead)) 
 - *(examples)* Json parser type error - ([6d89800](https://github.com/ElaraLang/elara/commit/6d89800dab3c31bb46b8bb1dd2de8d794a7b1845)) 
 - *(examples)* Make source.elr compile - ([5bfd77a](https://github.com/ElaraLang/elara/commit/5bfd77a3428c026f8545c0c34f5cf2efe6523d19)) 
 - *(jvm)* Invalid unit literal code generated - ([8023b23](https://github.com/ElaraLang/elara/commit/8023b233ab3e38024d59e1cbe30bb5f5a27dab0f)) 
@@ -38,6 +39,7 @@ As such, breaking changes may occur between minor versions until a stable releas
 - *(nix)* Pass absolute .a paths to linker, avoid -l/-L ordering issue - ([8f07f77](https://github.com/ElaraLang/elara/commit/8f07f779e0bc46ec998d646c67d3c4377bfcec4a)) 
 - *(nix)* Drop lifted-async 0.11.0 pin, conflicts with hedgehog-1.5's <0.11 bound - ([1edee01](https://github.com/ElaraLang/elara/commit/1edee0114eb8022b2f3f43d21f15ac8132396f42)) 
 - *(nix)* Static linking failing - ([d1a536f](https://github.com/ElaraLang/elara/commit/d1a536f1bf16b7c6580c22921cf4fd0ffe96397f)) 
+- *(pretty)* More consistent parenthesis in pretty output across stages - ([cc6fe77](https://github.com/ElaraLang/elara/commit/cc6fe772723d02f35d963cc446d7e27cd86afe64)) 
 - *(renamer)* Don't remove `EAnn` nodes, so that annotations get properly type checked - ([d37a25d](https://github.com/ElaraLang/elara/commit/d37a25d897eb0e8778cfb125bee727ece7a41b63)) 
 - *(type-infer)* Stop local lets over-generalising over variables - ([5b21fb2](https://github.com/ElaraLang/elara/commit/5b21fb200ec395a12757e3d20a09bd7f90cf0e87)) 
 - *(type-infer)* Generalise recursive local lets for consistency - ([4fa0367](https://github.com/ElaraLang/elara/commit/4fa03672ab7e215499975ca95336392a7f332e85)) 

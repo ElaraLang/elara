@@ -78,6 +78,10 @@ class PrettyExtensions p where
     prettyTypeSyntaxExtension :: forall loc. (PrettyPhase p, PrettyPhaseLoc p loc) => TypeSyntaxExtension p loc -> Doc Ann
     prettyDeclBodyExtension :: forall loc. (PrettyPhase p, PrettyPhaseLoc p loc) => DeclBodyExtension p loc -> Doc Ann
 
+    -- | Whether the extension is always wrapped in parentheses, to avoid duplication
+    isParenthesised :: forall loc. ExpressionExtension p loc -> Bool
+    isParenthesised _ = False
+
 -- | Pretty-print an expression. Only 2 constraints!
 prettyExpr :: forall loc p. (PrettyPhase p, PrettyExtensions p, PrettyPhaseLoc p loc) => Expr loc p -> Doc Ann
 prettyExpr (Expr _ meta node) =
@@ -129,6 +133,7 @@ prettyExprAtom e@(Expr _ _ node) = case node of
     EString{} -> prettyExpr e
     EChar{} -> prettyExpr e
     EUnit{} -> prettyExpr e
+    EExtension ext | isParenthesised @p @loc ext -> prettyExpr e
     _ -> parens (prettyExpr e)
 
 prettyExprAppFun :: forall loc p. (PrettyPhase p, PrettyExtensions p, PrettyPhaseLoc p loc) => Expr loc p -> Doc Ann
@@ -141,6 +146,7 @@ prettyExprAppFun e@(Expr _ _ node) = case node of
     EString{} -> prettyExpr e
     EChar{} -> prettyExpr e
     EUnit{} -> prettyExpr e
+    EExtension ext | isParenthesised @p @loc ext -> prettyExpr e
     _ -> parens (prettyExpr e)
 
 prettyStatement :: forall loc p. (PrettyPhase p, PrettyExtensions p, PrettyPhaseLoc p loc) => Statement loc p -> Doc Ann
@@ -305,7 +311,9 @@ prettyBinaryOperatorExt (BinaryOperatorExpression op lhs rhs) =
 
 -- | Pretty-print a parenthesized expression extension
 prettyInParensExt :: forall loc p. (PrettyPhase p, PrettyExtensions p, PrettyPhaseLoc p loc) => InParensExtension loc p -> Doc Ann
-prettyInParensExt (InParensExpression e) = prettyExpr e
+prettyInParensExt (InParensExpression e@(Expr _ _ node)) = case node of
+    EExtension ext | isParenthesised @p @loc ext -> prettyExpr e
+    _ -> parens (prettyExpr e)
 
 -- | Pretty-print a list expression extension
 prettyListExprExt :: forall loc p. (PrettyPhase p, PrettyExtensions p, PrettyPhaseLoc p loc) => ListExprExtension loc p -> Doc Ann

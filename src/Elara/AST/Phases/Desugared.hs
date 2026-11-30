@@ -121,6 +121,9 @@ instance PrettyPhase Desugared where
 
 instance PrettyExtensions Desugared where
     prettyExpressionExtension = prettyDesugaredExprExt
+    isParenthesised = \case
+        DesugaredInParens _ -> True
+        _ -> False
     prettyPatternExtension = prettyListTuplePatternExt
     prettyTypeSyntaxExtension = prettyTupleTypeExt
     prettyDeclBodyExtension = absurd

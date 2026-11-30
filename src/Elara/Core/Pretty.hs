@@ -109,7 +109,13 @@ prettyAlt (con, vars, body) =
     pretty con
         <> (if null vars then mempty else " " <> hsep (prettyVarArg <$> vars))
             <+> "->"
-            <+> prettyExpr body
+        <> nest indentDepth bodyDoc
+  where
+    -- start let/match on a newline to keep everything nicely aligned
+    bodyDoc = case body of
+        Let{} -> hardline <> prettyExpr body
+        Match{} -> hardline <> prettyExpr body
+        _ -> group (line <> prettyExpr body)
 
 instance Pretty Literal where
     pretty = \case

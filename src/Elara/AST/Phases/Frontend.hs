@@ -143,6 +143,10 @@ instance PrettyPhase Frontend where
 
 instance PrettyExtensions Frontend where
     prettyExpressionExtension = prettyFrontendExprExt
+    isParenthesised = \case
+        FrontendInParens _ -> True
+        FrontendMultiLam _ _ -> True
+        _ -> False
     prettyPatternExtension = prettyListTuplePatternExt
     prettyTypeSyntaxExtension = prettyTupleTypeExt
     prettyDeclBodyExtension = prettyFrontendDeclBodyExt
@@ -150,7 +154,7 @@ instance PrettyExtensions Frontend where
 prettyFrontendExprExt :: forall loc. PrettyPhaseLoc Frontend loc => FrontendExpressionExtension loc -> Doc Ann
 prettyFrontendExprExt = \case
     FrontendMultiLam pats body ->
-        parens ("\\" <> hsep (map prettyPattern pats) <+> "->" <+> parens (prettyExpr body))
+        parens ("\\" <> hsep (map prettyPattern pats) <+> "->" <+> prettyExprAtom body)
     FrontendLetInWithPatterns binder pats val body ->
         group
             ( "let"
