@@ -43,6 +43,17 @@ export default defineConfig({
       ],
       editLink: { baseUrl: `https://github.com/${repo}/edit/main/docs/` },
       lastUpdated: true,
+      head: [
+        {
+          tag: 'script',
+          attrs: {
+            defer: true,
+            src: 'https://analytics.developerden.org/script.js',
+            'data-website-id': 'e8366f2b-6e8e-4be2-a05c-76d5301f09da',
+            'data-domains': 'elaralang.org',
+          },
+        },
+      ],
       customCss: ['./src/styles/custom.css'],
       components: {
         Hero: './src/components/Hero.astro',
