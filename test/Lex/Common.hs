@@ -35,7 +35,7 @@ layout handling so have to manually reinsert closing braces after an EOF.
 The lexer doesn't close indented blocks that are still open at the end of the input, so @let x =\\n    1@
 lexes to @let x = { 1@. Any such blocks on the indented side are closed here to produce @let x = { 1 }@
 
-See <https://elara.readthedocs.io/en/latest/compiler/internals/stages/lexing.html#end-of-input the lexing documentation> for why the lexer leaves them open.
+See <https://elaralang.org/compiler/internals/stages/lexing/#end-of-input the lexing documentation> for why the lexer leaves them open.
 -}
 (<~!~>) :: Text -> Text -> Expectation
 (<~!~>) withIndents withoutIndents =
