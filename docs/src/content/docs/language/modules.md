@@ -8,7 +8,7 @@ The Elara module system is designed to be simple, predictable, and flexible, dra
 
 1.  **File System as Truth**: The identity of a module is primarily determined by its location in the file system relative to defined **source roots**.
 2.  **No Scans**: The compiler does not scan all files to discover modules. It resolves modules on-demand based on their import paths.
-3.  **Optional Declarations**: The `module Name` declaration in the file is optional. If omitted, the module name is inferred from the file path. If present, it must match the inferred name (checked by the compiler).
+3.  **Optional Declarations**: The `module Name{:elara}` declaration in the file is optional. If omitted, the module name is inferred from the file path. If present, it must match the inferred name (checked by the compiler).
 
 ## Source Roots
 
@@ -29,12 +29,12 @@ This hybrid approach allows for both organized nested structures and flat direct
 
 Given source root `src/`:
 
-*   `import Data.List` looks for:
+*   `import Data.List{:elara}` looks for:
     *   `src/Data/List.elr`
     *   `src/Data/List/mod.elr`
     *   `src/Data.List.elr`
 
-*   `import Main` looks for:
+*   `import Main{:elara}` looks for:
     *   `src/Main.elr`
     *   `src/Main/mod.elr`
     *   `src/Main.elr` (Flat check, same as nested for top-level)
@@ -65,7 +65,7 @@ Renaming a module is as simple as renaming the file or directory. Since the modu
 
 ## Principal Type Import
 
-When importing a module `M` qualified (e.g. `import M qualified`), if the module exports a type with the same name as the module (i.e. `type M = ...`), that type is imported **unqualified**. All other members must be accessed with the qualifier (e.g. `M.foo`).
+When importing a module `M` qualified (e.g. `import M qualified{:elara}`), if the module exports a type with the same name as the module (i.e. `type M = ...{:elara}`), that type is imported **unqualified**. All other members must be accessed with the qualifier (e.g. `M.foo`).
 
 This is particularly useful for types like `Result` or `Option` where the module name matches the main type name.
 

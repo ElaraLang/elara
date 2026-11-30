@@ -52,4 +52,4 @@ type Associativity =
 ```
 
 TODO: I think we can extend this system in a lot of ways : for example, compile time metaprogramming, allowing annotations restrict where certain constructs can be used, aspect oriented programming, etc.
-could we make annotations first class / functions? eg `annotation Memoise : (a -> b) -> (a -> b)`
+could we make annotations first class / functions? eg `annotation Memoise : (a -> b) -> (a -> b){:elara}`
