@@ -117,6 +117,28 @@ spec = describe "Closure Lifting" $ do
             let CoreModule _ resultDecls = result
             length resultDecls `shouldSatisfy` (>= 1)
 
+    describe "Top-level function bodies (#106)" $ do
+        let xVar = mkVar "x" intType
+        let yVar = mkVar "y" intType
+        let ret v = ANF.CExpr $ ANF.AExpr $ ANF.Var v
+        let lam v body = ANF.CExpr $ ANF.AExpr $ ANF.Lam v body
+
+        it "does not lift a top-level lambda" $ do
+            let body = lam xVar (ret xVar)
+            CoreModule _ decls <- runLift (mkTestModule "top-level" [("f", body)])
+            topLevelBodies decls `shouldBe` [body]
+
+        it "does not lift the later parameters of a top-level function" $ do
+            let body = lam xVar (lam yVar (ret xVar))
+            CoreModule _ decls <- runLift (mkTestModule "multi-param" [("f", body)])
+            topLevelBodies decls `shouldBe` [body]
+
+        it "still lifts a lambda inside a top-level body" $ do
+            let someFunc = mkGlobalVar "someFunc" (Core.FuncTy (Core.FuncTy intType intType) intType)
+            let body = lam xVar $ ANF.CExpr $ ANF.App (ANF.Var someFunc) (ANF.Lam yVar (ret yVar))
+            CoreModule _ decls <- runLift (mkTestModule "inner" [("f", body)])
+            length decls `shouldBe` 2
+
     describe "Recursive bindings" $ do
         it "lifts simple recursive function" $ do
             -- let rec f = \x -> f x
@@ -147,6 +169,9 @@ spec = describe "Closure Lifting" $ do
             let CoreModule _ resultDecls = result
             -- Should have lifted the recursive function
             length resultDecls `shouldSatisfy` (>= 1)
+
+topLevelBodies :: [CoreDeclaration (Bind Core.Var ANF.Expr)] -> [ANF.Expr Core.Var]
+topLevelBodies = toListOf (folded % _Ctor' @"CoreValue" % _Ctor' @"NonRecursive" % _2)
 
 -- | Helper to create a test module
 mkTestModule :: Text -> [(Text, ANF.Expr Core.Var)] -> CoreModule (Bind Core.Var ANF.Expr)
