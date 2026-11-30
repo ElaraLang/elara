@@ -4,6 +4,7 @@ import { satteri } from '@astrojs/markdown-satteri';
 import starlight from '@astrojs/starlight';
 import { defineConfig } from 'astro/config';
 import d2 from 'astro-d2';
+import codeblocks from 'starlight-codeblocks';
 import starlightLinksValidator from 'starlight-links-validator';
 import sourceLinks from './src/plugins/source-links.ts';
 
@@ -38,9 +39,13 @@ export default defineConfig({
       lastUpdated: true,
       customCss: ['./src/styles/custom.css'],
       // Haddock gets copied into /haddock/ after the Astro build, so the validator can't see it and would complain
-      plugins: [starlightLinksValidator({ exclude: ['/haddock/', '/haddock/**'] })],
+      plugins: [
+        codeblocks({ runnable: { runtimes: { elara: './src/live/runtime.ts' } } }),
+        starlightLinksValidator({ exclude: ['/haddock/', '/haddock/**'] }),
+      ],
       sidebar: [
         { label: 'Introduction', slug: 'compiler/introduction' },
+        'examples',
         {
           label: 'Language Reference',
           items: [
