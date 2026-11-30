@@ -1,0 +1,73 @@
+name: "Docs site"
+on:
+  push:
+    branches:
+      - "main"
+  pull_request:
+    paths:
+      - "docs/**"
+      - "src/**"
+      - "app/**"
+      - "stdlib/**"
+      - "examples/**"
+      - "editors/textmate/**"
+      - "nix/**"
+      - "flake.nix"
+      - "flake.lock"
+      - "package.yaml"
+      - "cabal.project"
+      - "justfile"
+      - ".github/workflows/site.yaml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  build:
+    name: Build site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: DeterminateSystems/nix-installer-action@main
+        name: Install Nix
+        with:
+          extra-conf: |
+            trusted-public-keys = elara.cachix.org-1:d129AMaRCJ6Q86oVUvIccZ1NsRZ6kyL5IkceevfQDWI= cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY=
+            substituters = https://elara.cachix.org https://cache.nixos.org/
+            accept-flake-config = true
+      - uses: ryanccn/attic-action@v0
+        if: github.event_name != 'pull_request'
+        with:
+          endpoint: https://cache.bristermitten.me/
+          cache: elara
+          token: ${{ secrets.ATTIC_TOKEN }}
+      - uses: cachix/cachix-action@v17
+        with:
+          name: elara
+          installCommand: nix profile add github:NixOS/nixpkgs/nixpkgs-unstable#cachix
+          authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
+      - name: Build WASM Compiler
+        run: nix build .#elara-wasm -o result-wasm
+      - name: Install WASM Compiler to docs site
+        run: install -D result-wasm/bin/elara.wasm docs/public/live/elara.wasm
+      - name: Build Haddock Documentation
+        run: nix develop --command bash -c "cabal update && just haddock docs-build"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs/dist
+  deploy:
+    name: Deploy to GitHub Pages
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
