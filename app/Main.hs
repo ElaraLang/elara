@@ -32,7 +32,7 @@ import Elara.Error
 import Elara.Error.Diagnose (diagnoseStyle, reportsToDiagnostic)
 import Elara.JVM.Run (runJVMOutput)
 import Elara.LSP (runLanguageServer)
-import Elara.Pipeline (runLogToStdoutAndFile)
+import Elara.Pipeline (runLogToStderrAndFile)
 import Elara.Settings (CompilerSettings (..), DumpTarget (..))
 import Print (printPretty)
 import Prelude hiding (reader)
@@ -204,6 +204,7 @@ main :: IO ()
 main = do
     hSetBuffering stdout NoBuffering
     hSetEncoding stdout utf8
+    hSetEncoding stderr utf8
     Instructions dispatch settings <-
         runSettingsParser Elara.version "Elara Compiler"
 
@@ -211,7 +212,6 @@ main = do
         DispatchBuild mainFile target -> compile mainFile (Elara.CompileAndEmit (targetToBackend target)) settings
         DispatchRun mainFile target -> compile mainFile (Elara.CompileAndRun (targetToBackend target)) settings
         DispatchLsp -> do
-            -- we don't use 'runReporting' here since that prints to stdout, which would confuse the LSP client
             resolvedStdlib <- runEff . runTemporary . runFileSystem . runError @ElaraError $ Stdlib.resolveStdlibDir settings.stdlibDir
             case resolvedStdlib of
                 Left (_, err) -> do
@@ -240,7 +240,7 @@ compile mainFile action settings = run `finally` cleanup
         result <- runReporting $ do
             stdlibDir <- Stdlib.resolveStdlibDir settings.stdlibDir
             let compilerSettings = toCompilerSettings (Just mainFile) stdlibDir settings
-            result <- uniqueGenToGlobalIO $ runLogToStdoutAndFile $ Elara.compile compilerSettings action
+            result <- uniqueGenToGlobalIO $ runLogToStderrAndFile $ Elara.compile compilerSettings action
             when (action == Elara.CompileAndRun Elara.JVM) $
                 runJVMOutput compilerSettings.outputDir
             pure result
@@ -278,7 +278,7 @@ runReporting action = do
 
     unless (null reports) $ do
         diag <- reportsToDiagnostic (dedupeReports reports)
-        printDiagnostic' stdout WithUnicode (TabSize 4) diagnoseStyle diag
+        printDiagnostic' stderr WithUnicode (TabSize 4) diagnoseStyle diag
 
     maybe exitFailure pure mResult
 

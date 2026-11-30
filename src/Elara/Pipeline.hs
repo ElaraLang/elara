@@ -18,14 +18,14 @@ import Effectful.Colog (Log, runLogAction)
 import Elara.Data.Pretty
 import Print (printPretty)
 
--- Create a co-log LogAction that prints to stdout and appends to a log file.
+-- Create a co-log LogAction that prints to stderr and appends to a log file.
 -- Returns an IO action that constructs the LogAction so callers (e.g. `Main`) can
 -- pass it into `runLogAction` from `Effectful.Colog`.
 -- An Effectful interpreter for the `Log (Doc Ann)` effect which
--- writes prettified, annotated output to stdout and appends an unannotated
+-- writes prettified, annotated output to stderr and appends an unannotated
 -- textual form to `elara.log`.
-runLogToStdoutAndFile :: IOE :> es => Eff (Log (Doc Ann) : es) a -> Eff es a
-runLogToStdoutAndFile eff = do
+runLogToStderrAndFile :: IOE :> es => Eff (Log (Doc Ann) : es) a -> Eff es a
+runLogToStderrAndFile eff = do
     -- reset log file
     liftIO $ writeFileText "elara.log" ""
     handle <- liftIO $ System.IO.openFile "elara.log" WriteMode

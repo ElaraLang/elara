@@ -8,6 +8,8 @@ import Text.Pretty.Simple (
     pShow,
  )
 
+import Data.Text.IO qualified as Text
+
 import Elara.Data.Pretty
 
 import Elara.Width qualified as Width
@@ -16,10 +18,11 @@ elaraDebug :: Bool
 elaraDebug = False
 {-# INLINE elaraDebug #-}
 
+-- | Prints a compiler message to stderr
 printPretty :: (Pretty a, MonadIO m) => a -> m ()
 printPretty p = liftIO $ do
     width <- Width.getWidth
-    putTextLn $ renderStrict True width (pretty p)
+    Text.hPutStrLn stderr $ renderStrict True width (pretty p)
 
 showColored :: (Show a, IsString s) => a -> s
 showColored = fromString . toString . pShow
