@@ -116,6 +116,7 @@ As such, breaking changes may occur between minor versions until a stable releas
 - Add umami analytics - ([d24f36d](https://github.com/ElaraLang/elara/commit/d24f36df82730c48d82ed3f3592c60cf7042d4c3)) 
 - Fix invalid links - ([3f71b5c](https://github.com/ElaraLang/elara/commit/3f71b5cdc5b01c3a035fa4eb7f80902084a8171a)) 
 - Fix missing elara runtime for run buttons - ([8f1cd65](https://github.com/ElaraLang/elara/commit/8f1cd659200fd6794507c29e052b5c1a2a1a8450)) 
+- Update the stages.mdx to reflect fix #106 being fixed - ([b38af12](https://github.com/ElaraLang/elara/commit/b38af121eeefb0eaee2997ece8862108f0610038)) 
 
 ### 🎨 Styling
 
@@ -160,6 +161,14 @@ As such, breaking changes may occur between minor versions until a stable releas
 - Tweak comment - ([b7dac81](https://github.com/ElaraLang/elara/commit/b7dac814a57cedfbda5aa28d7cc82dfe1548b60e)) 
 - Setup biome for typescript linting - ([25c9304](https://github.com/ElaraLang/elara/commit/25c9304da7b268c579f4eddeeca107031e39ef71)) 
 - Build and deploy the docs site to GitHub Pages - ([a5cd876](https://github.com/ElaraLang/elara/commit/a5cd8760b14806ed57230cdcf1c02561c9ea291f)) 
+- Improve dev build concurrency - ([39a0345](https://github.com/ElaraLang/elara/commit/39a0345b6e338c199aade478828e4fff756f3d49)) 
+- Improve dev build caching - ([e746725](https://github.com/ElaraLang/elara/commit/e74672531ae0e706903e5665b52d312debf87989)) 
+- Only run CI on pushes to main - ([8a2bbc9](https://github.com/ElaraLang/elara/commit/8a2bbc9d79f70925ce2c0baa740f09d479e1fc6a)) 
+- Only run the macOS dev shell job on dependency changes - ([7468e62](https://github.com/ElaraLang/elara/commit/7468e62e34db60613006b2aa67949e554cc396ef)) 
+- Rename the release and generated files workflows - ([6946cae](https://github.com/ElaraLang/elara/commit/6946caefe09a014fca577cd492a43f64aa1b3f24)) 
+- Rename tests job to `check` - ([1292a6e](https://github.com/ElaraLang/elara/commit/1292a6eae84c10546226753c7a1719689527ffc4)) 
+- Build docs site with nix in CI - ([53de78b](https://github.com/ElaraLang/elara/commit/53de78b30dcf5278f4e1eb60b9e10fa433176a5b)) 
+- Fully replace cachix with attic - ([d23f89f](https://github.com/ElaraLang/elara/commit/d23f89fddb808ab124929099fb3665d04f854096)) 
 
 ### Build
 
@@ -174,6 +183,8 @@ As such, breaking changes may occur between minor versions until a stable releas
 - *(nix)* Use latest env as dev env - ([1c645ef](https://github.com/ElaraLang/elara/commit/1c645ef4be0d18e9270bf74c1fd071e28fe80063)) 
 - *(nix)* "fix" static build - ([5939b8e](https://github.com/ElaraLang/elara/commit/5939b8ec43dce91a54cc313522423451d010eb35)) 
 - *(nix)* Fix flake depending on old diagnose repo - ([85c65d5](https://github.com/ElaraLang/elara/commit/85c65d552083caf230455c0a21f035bd7962ba38)) 
+- *(nix)* Disable hoogle in the devshells - ([6cf81c8](https://github.com/ElaraLang/elara/commit/6cf81c85a753dc51bdfe193d13b9c316d2da441c)) 
+- *(nix)* Build haddock with nix and add docs as a flake check - ([8dff8bc](https://github.com/ElaraLang/elara/commit/8dff8bc08e69ccc4597ac19ab8b03c8ca3f6990e)) 
 - :hammer: Tidy up `justfile` - ([d5eb322](https://github.com/ElaraLang/elara/commit/d5eb3221dee9007b53033763e5dd01f979dc07ea)) 
 - Make cabal vs nix builds more consistent - ([04e4c32](https://github.com/ElaraLang/elara/commit/04e4c32a2648642f740a5d944e3f1e0ab7826ea7)) 
 - Make justfile auto-compile stdlib before - ([cc4caf1](https://github.com/ElaraLang/elara/commit/cc4caf15594ccfa31491464dda4002da1cfbc33c)) 
