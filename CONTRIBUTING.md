@@ -61,6 +61,17 @@ Look for [`good first issue`](https://github.com/ElaraLang/elara/labels/good%20f
 - **Examples** (`examples/`)
 - **Documentation** (`docs/`)
 
+## Versioning
+
+Elara is still a bit too early to maintain strict versioning but we're trying to stick within minor version milestones right now.
+External contributors will likely not need to worry about updating versions, but for some clarity:
+- *Breaking Changes*: We only consider the _language_ itself "public API". That is, the compiler API should not have breaking changes tracked (for now). Things that _do_ count as breaking include:
+    - Any lexer / parser / syntax changes that aren't backwards compatible
+    - CLI commands
+    - Standard library changes
+
+Once we release a 1.0, the compiler will start tracking its versions properly.
+
 ## AI-generated contributions
 
 Using AI tools is permitted, however:
