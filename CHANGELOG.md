@@ -68,6 +68,8 @@ As such, breaking changes may occur between minor versions until a stable releas
 - *(ast)* More stable query keys, avoid redundant recomputation by memoising where possible - ([791d8f1](https://github.com/ElaraLang/elara/commit/791d8f18ae26eef7aa16e19abea4acb2dce1c9ea)) 
 - *(ast)* Make `NodeLoc` a phantom newtype - ([e31c2ea](https://github.com/ElaraLang/elara/commit/e31c2eafe425c70c5835f3bd37e1653a85b74f04)) 
 - *(ast)* `replace `ELet` and let-statement extensions with `Statement` - ([28dbfe1](https://github.com/ElaraLang/elara/commit/28dbfe16dc813e3c4d022bf64dda7d641e7e47f7)) 
+- *(ast)* Give infix operators their own name type - ([744a46e](https://github.com/ElaraLang/elara/commit/744a46e397358802c15971275c5141d7b508034d)) 
+- *(ast)* Tidy the name module and make constructor names concrete - ([1a9e9c9](https://github.com/ElaraLang/elara/commit/1a9e9c94e071cd6f917533a2625869e744aec0ac)) 
 - *(error)* Rethrow errors with their original callstack - ([79ce482](https://github.com/ElaraLang/elara/commit/79ce482328bc2e31ee69922a9593034366fc2a50)) 
 - *(error)* Rethrow errors with their original callstack - ([8d8c1d4](https://github.com/ElaraLang/elara/commit/8d8c1d414a74fee8f1ca4efb54f181eba67c4de1)) 
 - *(interpreter)* :coffin: Remove likely dead `getArgs` impl - ([b0cdfcd](https://github.com/ElaraLang/elara/commit/b0cdfcdd9369d7b10b773e51e0841fafec9747c5)) 
