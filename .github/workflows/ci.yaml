@@ -4,9 +4,13 @@ on:
     branches:
       - "main"
   pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
 concurrency:
   group: "ci-${{ github.ref }}"
-  cancel-in-progress: true
+  # never interrupt a real deploy
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   check:
     strategy:
@@ -34,3 +38,41 @@ jobs:
           installCommand: nix profile add github:NixOS/nixpkgs/nixpkgs-unstable#cachix
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
       - run: nix flake check --print-build-logs
+  # runs after check so that everything Haskell-related comes from the cache
+  docs:
+    name: Build site
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: wimpysworld/nothing-but-nix@main
+      - uses: DeterminateSystems/nix-installer-action@main
+        name: Install Nix
+        with:
+          extra-conf: |
+            accept-flake-config = true
+      - name: Fetch WASM compiler and Haddock
+        run: |
+          nix build .#elara-wasm -o result-wasm --print-build-logs
+          nix build .#elara-haddock -o haddocks --print-build-logs
+      - name: Install WASM Compiler to docs site
+        run: install -D result-wasm/bin/elara.wasm docs/public/live/elara.wasm
+      - name: Build site
+        run: nix shell --inputs-from . nixpkgs#nodejs nixpkgs#just -c just docs-build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs/dist
+  deploy:
+    name: Deploy to GitHub Pages
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: docs
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

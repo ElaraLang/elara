@@ -5,7 +5,6 @@ A Haskell-like purely functional language for the JVM
 
 <p align="center">
   <a href="https://github.com/ElaraLang/elara/actions/workflows/ci.yaml"><img alt="CI" src="https://github.com/ElaraLang/elara/actions/workflows/ci.yaml/badge.svg?branch=main"></a>
-  <a href="https://github.com/ElaraLang/elara/actions/workflows/site.yaml"><img alt="Docs" src="https://github.com/ElaraLang/elara/actions/workflows/site.yaml/badge.svg?branch=main"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/github/license/ElaraLang/elara"></a>
   <a href="https://discord.gg/xu5gSTV"><img alt="Discord" src="https://img.shields.io/discord/735559528283766796?logo=discord&label=chat"></a>
 </p>
