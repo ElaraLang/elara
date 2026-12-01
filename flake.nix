@@ -19,12 +19,10 @@
     # haskell.nix computes the cabal plan during evaluation
     allow-import-from-derivation = true;
     extra-substituters = [
-      "https://elara.cachix.org"
       "https://cache.bristermitten.me/elara"
       "https://cache.zw3rk.com"
     ];
     extra-trusted-public-keys = [
-      "elara.cachix.org-1:d129AMaRCJ6Q86oVUvIccZ1NsRZ6kyL5IkceevfQDWI="
       "elara:6GWLPsvcEXZFVCx4J8I8sB4jjppOB2/ISjt5oGXXkLo="
       "loony-tools:pr9m4BkM/5/eSTZlkQyRt57Jz7OMBxNSUiMC4FkcNfk="
     ];
