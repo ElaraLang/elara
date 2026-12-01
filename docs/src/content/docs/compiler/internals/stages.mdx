@@ -73,56 +73,56 @@ Main.area : Shape -> Int =
     \(shape_1 : Shape) ->
         let shape_4 : Shape = shape_1
         in match shape_4 with
-            Main.Circle (field_5 : Int) ->
-                let r_2 : Int = field_5
+            Main.Circle (circle_field_0_5 : Int) ->
+                let r_2 : Int = circle_field_0_5
                 in Elara.Prim.* 3 (Elara.Prim.* r_2 r_2)
-            Main.Square (field_6 : Int) ->
-                let n_3 : Int = field_6
+            Main.Square (square_field_0_6 : Int) ->
+                let n_3 : Int = square_field_0_6
                 in Elara.Prim.* n_3 n_3
 ```
 
 ```elara step="Core-to-Core"
--- We convert to A-Normal Form, perform lambda lifting, and other simplification & optimisations
-Main.area_lambda : Shape -> Int =
+-- We convert to A-Normal Form, lift closures, and optimise
+Main.area : Shape -> Int =
     \(shape_1 : Shape) ->
         let shape_4 : Shape = shape_1
         in match shape_4 with
-            Main.Circle (field_5 : Int) ->
-                let r_2 : Int = field_5
+            Main.Circle (circle_field_0_5 : Int) ->
+                let r_2 : Int = circle_field_0_5
                 in let var_7 : Int -> Int = Elara.Prim.* 3
                 in let var_8 : Int -> Int = Elara.Prim.* r_2
                 in let var_9 : Int = var_8 r_2
                 in var_7 var_9
-            Main.Square (field_6 : Int) ->
-                let n_3 : Int = field_6
+            Main.Square (square_field_0_6 : Int) ->
+                let n_3 : Int = square_field_0_6
                 in let var_10 : Int -> Int = Elara.Prim.* n_3
                 in var_10 n_3
-;
-Main.area : Shape -> Int =
-    let res_11 : Shape -> Int = Main.area_lambda
-    in res_11
 ```
 
 ```java step="JVM IR"
 // Match expressions become `instanceof` checks and jumps, closure creation made explicit
-static Integer area_lambda(Main.Shape shape) {
+static Integer area(Main.Shape shape_1) {
+  entry:
+    shape_4 : Main.Shape = shape_1;
   match_start:
-    if (shape instanceof Main.Circle) goto circle else goto not_circle;
+    if (shape_4 instanceof Main.Circle) goto circle else goto not_circle;
   circle:
-    r : Integer = shape.f0;
+    circle_field_0_5 : Integer = shape_4.f0;
+    r_2 : Integer = circle_field_0_5;
     var_7 : Elara.Func = makeClosure(Elara.Prim, *, 3);
-    var_8 : Elara.Func = makeClosure(Elara.Prim, *, r);
-    var_9 : Integer = var_8.run(r);
+    var_8 : Elara.Func = makeClosure(Elara.Prim, *, r_2);
+    var_9 : Integer = var_8.run(r_2);
     result : Integer = var_7.run(var_9);
     goto done;
   not_circle:
-    if (shape instanceof Main.Square) goto square else goto fail;
+    if (shape_4 instanceof Main.Square) goto square else goto fail;
   fail:
     result : Integer = PatternMatchFailedError();
   square:
-    n : Integer = shape.f0;
-    var_10 : Elara.Func = makeClosure(Elara.Prim, *, n);
-    result : Integer = var_10.run(n);
+    square_field_0_6 : Integer = shape_4.f0;
+    n_3 : Integer = square_field_0_6;
+    var_10 : Elara.Func = makeClosure(Elara.Prim, *, n_3);
+    result : Integer = var_10.run(n_3);
     goto done;
   done:
     return result;
