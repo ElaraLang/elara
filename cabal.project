@@ -6,8 +6,8 @@ package *
 source-repository-package
     type: git
     location: https://github.com/ElaraLang/h2jvm
-    tag: 22755bc5642f82269c809ce30d85380ea260deda
-    --sha256: sha256-R4hvvIdyvzf2umFlVKhr7jqwSDQ/lHde3fmQh3AIuuw=
+    tag: 9281b65dcf2a16253e5755413917e094f69241a4
+    --sha256: sha256-uyQ/kp2EEfbJx6PFu/7CsE2lWLJqH5D1VkChTEKODEw=
 
 source-repository-package
     type: git
