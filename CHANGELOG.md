@@ -55,11 +55,13 @@ As such, breaking changes may occur between minor versions until a stable releas
 - *(nix)* Drop lifted-async 0.11.0 pin, conflicts with hedgehog-1.5's <0.11 bound - ([1edee01](https://github.com/ElaraLang/elara/commit/1edee0114eb8022b2f3f43d21f15ac8132396f42)) 
 - *(nix)* Static linking failing - ([d1a536f](https://github.com/ElaraLang/elara/commit/d1a536f1bf16b7c6580c22921cf4fd0ffe96397f)) 
 - *(pretty)* More consistent parenthesis in pretty output across stages - ([cc6fe77](https://github.com/ElaraLang/elara/commit/cc6fe772723d02f35d963cc446d7e27cd86afe64)) 
+- *(rename)* Report type names used as constructors consistently - ([8b5fb80](https://github.com/ElaraLang/elara/commit/8b5fb808126d8f32cab6035b89f52e7f22bb0ba6)) 
 - *(renamer)* Don't remove `EAnn` nodes, so that annotations get properly type checked - ([d37a25d](https://github.com/ElaraLang/elara/commit/d37a25d897eb0e8778cfb125bee727ece7a41b63)) 
 - *(type-infer)* Stop local lets over-generalising over variables - ([5b21fb2](https://github.com/ElaraLang/elara/commit/5b21fb200ec395a12757e3d20a09bd7f90cf0e87)) 
 - *(type-infer)* Generalise recursive local lets for consistency - ([4fa0367](https://github.com/ElaraLang/elara/commit/4fa03672ab7e215499975ca95336392a7f332e85)) 
 - *(type-infer)* Report the right argument position and function type in type mismatches - ([ef659c9](https://github.com/ElaraLang/elara/commit/ef659c92cff777bb395b50503c313da6dd13879c)) 
 - *(type-infer)* Register constructor schemes once and validate schemes at construction - ([61d7497](https://github.com/ElaraLang/elara/commit/61d749753a9db4ffed3bba2ba8e1c78194e040ff)) 
+- Separate constructor names into their own namespace - ([c240f24](https://github.com/ElaraLang/elara/commit/c240f241a5df65250e2322d90c04815870fb7a37)) 
 
 ### 🚜 Refactor
 
@@ -117,6 +119,7 @@ As such, breaking changes may occur between minor versions until a stable releas
 - Fix invalid links - ([3f71b5c](https://github.com/ElaraLang/elara/commit/3f71b5cdc5b01c3a035fa4eb7f80902084a8171a)) 
 - Fix missing elara runtime for run buttons - ([8f1cd65](https://github.com/ElaraLang/elara/commit/8f1cd659200fd6794507c29e052b5c1a2a1a8450)) 
 - Update the stages.mdx to reflect fix #106 being fixed - ([b38af12](https://github.com/ElaraLang/elara/commit/b38af121eeefb0eaee2997ece8862108f0610038)) 
+- Update Rename haddock to include monad desugaring - ([61bde98](https://github.com/ElaraLang/elara/commit/61bde989f9eb6033fa9fa317d8ae48c8e2dea8d7)) 
 
 ### 🎨 Styling
 
@@ -169,6 +172,7 @@ As such, breaking changes may occur between minor versions until a stable releas
 - Rename tests job to `check` - ([1292a6e](https://github.com/ElaraLang/elara/commit/1292a6eae84c10546226753c7a1719689527ffc4)) 
 - Build docs site with nix in CI - ([53de78b](https://github.com/ElaraLang/elara/commit/53de78b30dcf5278f4e1eb60b9e10fa433176a5b)) 
 - Fully replace cachix with attic - ([d23f89f](https://github.com/ElaraLang/elara/commit/d23f89fddb808ab124929099fb3665d04f854096)) 
+- Remove unused code/imports - ([921a54c](https://github.com/ElaraLang/elara/commit/921a54c8a9b8aa9955789f10de9e3c7df7677855)) 
 
 ### Build
 
