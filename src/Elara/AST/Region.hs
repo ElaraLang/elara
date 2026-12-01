@@ -183,8 +183,10 @@ instance Pretty a => Pretty (Located a) where
 
 instance Pretty SourceRegion where
     pretty (GeneratedRegion fp) = "<generated:" <> pretty fp <> ">"
-    pretty (RealSourceRegion (UnsafeMkSourceRegion fp start end)) =
-        "<" <> pretty fp <> ":" <> pretty start <> "-" <> pretty end <> ">"
+    pretty (RealSourceRegion r) = pretty r
+
+instance Pretty RealSourceRegion where
+    pretty (UnsafeMkSourceRegion fp start end) = "<" <> pretty fp <> ":" <> pretty start <> "-" <> pretty end <> ">"
 
 instance Pretty RealPosition where
     pretty (Position ln cn) = pretty ln <> ":" <> pretty cn
