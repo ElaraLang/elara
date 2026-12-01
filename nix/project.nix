@@ -58,6 +58,7 @@ pkgs.haskell-nix.cabalProject' (
       )
     ];
     shell = {
+      withHoogle = false;
       tools = {
         cabal = "latest";
         haskell-language-server = "latest";

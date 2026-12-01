@@ -71,6 +71,7 @@
               shellHook = (old.shellHook or "") + config.pre-commit.installationScript;
             });
             wasm = project.projectCross.wasi32.shellFor {
+              withHoogle = false;
               # cabal builds build-tool-depends (i.e. alex) with the native ghc on PATH
               nativeBuildInputs = [ pkgs.haskell-nix.compiler.${project.args.compiler-nix-name} ];
             };
