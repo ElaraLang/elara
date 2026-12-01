@@ -19,7 +19,7 @@ asFunctionCall e = case unExpr e of
     _ -> Nothing
 
 -- | Check that an expression is an integer literal with a specific value
-isInt :: Integer -> ShuntedExpr -> Bool
+isInt :: Int64 -> ShuntedExpr -> Bool
 isInt n e = case unExpr e of
     New.EInt m -> n == m
     _ -> False

@@ -29,6 +29,7 @@ module Elara.Shunt (
 where
 
 import Effectful (Eff, (:>))
+import Witch (unsafeFrom)
 
 import Effectful.Error.Static qualified as Eff
 import Effectful.Writer.Static.Local qualified as Eff
@@ -127,7 +128,7 @@ runGetOpInfoQuery declName = do
         [] -> pure Nothing
         [Annotation _ [fixityArg]] ->
             case interpretNewAnnotationArg fixityArg of
-                Just (ConstInt n) | n >= 0 && n <= 9 -> pure $ Just (mkPrecedence (fromInteger n))
+                Just (ConstInt n) | n >= 0 && n <= 9 -> pure $ Just (mkPrecedence (unsafeFrom n)) -- unsafeFrom is ok, we manually bounds checked
                 _invalid -> pure Nothing
         _invalid -> pure Nothing
 

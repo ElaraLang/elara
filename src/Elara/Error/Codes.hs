@@ -58,6 +58,9 @@ genericParseError = "E0005"
 expectedIndentation :: ErrorCode
 expectedIndentation = "E0006"
 
+integerLiteralOutOfBounds :: ErrorCode
+integerLiteralOutOfBounds = "E0007"
+
 unknownName :: ErrorCode
 unknownName = "E1001"
 

@@ -139,6 +139,7 @@ data LexerError
         ParseState
     | UnterminatedStringLiteral ParseState
     | GenericAlexError AlexInput
+    | IntegerLiteralOutOfBounds RealSourceRegion Text
     deriving (Generic, Show)
 
 instance Pretty LexerError
@@ -149,30 +150,55 @@ instance ElaraDiagnostic LexerError where
     diagnosticMessage (TooMuchIndentation{}) = "Unexpected change in indentation"
     diagnosticMessage (GenericAlexError _) = "Lexical error"
     diagnosticMessage (UnterminatedStringLiteral _) = "Unterminated string literal"
+    diagnosticMessage (IntegerLiteralOutOfBounds _ s) = "Integer literal out of bounds:" <+> pretty s
 
     diagnosticCode (TooMuchIndentation{}) = Just Codes.tooMuchIndentation
     diagnosticCode (GenericAlexError _) = Just Codes.genericLexicalError
     diagnosticCode (UnterminatedStringLiteral _) = Just Codes.unterminatedStringLiteral
+    diagnosticCode (IntegerLiteralOutOfBounds{}) = Just Codes.integerLiteralOutOfBounds
 
-    diagnosticMarkers (TooMuchIndentation _ _ _ s) = [ElaraMarker (RealSourceRegion $ mkSourceRegionIn (Just $ view (input % filePath) s) (view (input % position) s) (view (input % position) s)) PrimaryMarker "this line is indented incorrectly"]
-    diagnosticMarkers (GenericAlexError ai) = [ElaraMarker (RealSourceRegion $ mkSourceRegionIn (Just $ view filePath ai) (view position ai) (view position ai)) PrimaryMarker "lexical error occurred here"]
-    diagnosticMarkers (UnterminatedStringLiteral s) = [ElaraMarker (RealSourceRegion $ mkSourceRegionIn (Just $ view (input % filePath) s) (view (input % position) s) (view (input % position) s)) PrimaryMarker "this string literal is unterminated"]
+    diagnosticMarkers (TooMuchIndentation _ _ _ s) =
+        [ ElaraMarker
+            (RealSourceRegion $ mkSourceRegionIn (Just $ view (input % filePath) s) (view (input % position) s) (view (input % position) s))
+            PrimaryMarker
+            "this line is indented incorrectly"
+        ]
+    diagnosticMarkers (GenericAlexError ai) =
+        [ ElaraMarker
+            (RealSourceRegion $ mkSourceRegionIn (Just $ view filePath ai) (view position ai) (view position ai))
+            PrimaryMarker
+            "lexical error occurred here"
+        ]
+    diagnosticMarkers (UnterminatedStringLiteral s) =
+        [ ElaraMarker
+            (RealSourceRegion $ mkSourceRegionIn (Just $ view (input % filePath) s) (view (input % position) s) (view (input % position) s))
+            PrimaryMarker
+            "this string literal is unterminated"
+        ]
+    diagnosticMarkers (IntegerLiteralOutOfBounds region _) =
+        [ ElaraMarker
+            (RealSourceRegion region)
+            PrimaryMarker
+            "This literal is out of bounds"
+        ]
 
     diagnosticNotes (TooMuchIndentation _ further actual _) =
         let hint :: Text
             hint = case further of
                 Nothing -> "Try removing the extra indentation."
                 Just f -> "Try removing the extra indentation or indenting the line by " <> show (f ^. indent - actual) <> " space(s)."
-         in [ Elara.Error.Note "When using lightweight syntax, the level of indentation is very important. Currently, I can't tell what expression this line is supposed to be a part of as it doesn't line up with anything, and didn't appear in a place where indentation can begin."
-            , Elara.Error.Hint (pretty hint)
+         in [ Note "When using lightweight syntax, the level of indentation is very important. Currently, I can't tell what expression this line is supposed to be a part of as it doesn't line up with anything, and didn't appear in a place where indentation can begin."
+            , Hint (pretty hint)
             ]
     diagnosticNotes (GenericAlexError _) =
-        [ Elara.Error.Note "The lexer encountered an invalid character or sequence of characters that it could not process."
+        [ Note "The lexer encountered an invalid character or sequence of characters that it could not process."
         ]
     diagnosticNotes (UnterminatedStringLiteral _) =
-        [ Elara.Error.Note "String literals are delimited by double quotes (\")."
-        , Elara.Error.Hint "Make sure that the string literal is terminated with a double quote (\")."
+        [ Note "String literals are delimited by double quotes (\")."
+        , Hint "Make sure that the string literal is terminated with a double quote (\")."
         ]
+    diagnosticNotes (IntegerLiteralOutOfBounds _ _) =
+        [Hint "Elara only supports 64-bit integers, i.e. from -9223372036854775808 to 9223372036854775807"]
 
 initialLexState :: FilePath -> Text -> ParseState
 initialLexState fp s =

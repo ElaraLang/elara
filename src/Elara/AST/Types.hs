@@ -12,7 +12,7 @@ data Expr loc p = Expr !(NodeLoc ExprNode loc) !(ExpressionMeta p loc) (Expr' lo
 
 -- | Expression syntax
 data Expr' loc p
-    = EInt Integer
+    = EInt Int64
     | EFloat Double
     | EString Text
     | EChar Char
@@ -48,7 +48,7 @@ data Pattern' loc p
     = PVar (ValueBinder p loc)
     | PCon (ConstructorOccurrence p loc) [Pattern loc p]
     | PWildcard
-    | PInt Integer
+    | PInt Int64
     | PFloat Double
     | PString Text
     | PChar Char

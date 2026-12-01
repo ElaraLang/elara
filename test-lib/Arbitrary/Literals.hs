@@ -25,6 +25,9 @@ newtype CharLiteral = CharLiteral {unCharLiteral :: Text}
 genInteger :: Gen Integer
 genInteger = Gen.integral_ (Range.linear (-100000000) 100000000)
 
+genInt64 :: Gen Int64
+genInt64 = Gen.integral_ (Range.linearFrom 0 minBound maxBound)
+
 genDouble :: Gen Double
 genDouble = Gen.realFrac_ (Range.linearFracFrom 0 (-100000000) 100000000)
 

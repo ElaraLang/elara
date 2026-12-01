@@ -51,7 +51,7 @@ data Token
       TokenHash
     | -- | `
       TokenBacktick
-    | TokenInt Integer
+    | TokenInt Int64
     | TokenFloat Double
     | TokenChar Char
     | -- | Keywords

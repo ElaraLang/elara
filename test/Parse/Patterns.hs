@@ -7,7 +7,7 @@ import Test.Syd.Hedgehog ()
 import Hedgehog.Gen qualified as Gen
 
 import Arbitrary.AST (genPattern)
-import Arbitrary.Literals (genDouble, genInteger)
+import Arbitrary.Literals (genDouble, genInt64, genInteger)
 import Arbitrary.Names (genLowerAlphaText)
 import Elara.AST.Extensions (ListTuplePatternExtension (..))
 import Elara.AST.Name
@@ -42,7 +42,7 @@ terminalPatterns = describe "Parses terminal patterns correctly" $ do
     it "Parses unit pattern correctly" $ property $ "()" `shouldParsePattern` mkPat PUnit
 
     it "Parses arbitrary int literal patterns correctly" $ property $ do
-        i <- forAll genInteger
+        i <- forAll genInt64
         show i `shouldParsePattern` mkPat (PInt i)
 
     it "Parses arbitrary float literal patterns correctly" $ property $ do

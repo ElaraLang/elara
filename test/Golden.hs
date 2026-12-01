@@ -92,6 +92,9 @@ spec = describe "Golden tests" $ do
         it "Constructors used as infix operators" $
             runGolden defaultSettings backend "infix-constructors"
 
+        it "Integer overflow" $
+            runGolden defaultSettings backend "integer-overflow"
+
     -- Golden tests that are supposed to fail, i.e. to test failure
     describe "Error golden tests" $ do
         it "Type mismatch in function argument" $
@@ -246,6 +249,9 @@ spec = describe "Golden tests" $ do
 
             it "A signature more polymorphic than its body" $
                 runGoldenError defaultSettings "error-annotation-too-polymorphic"
+
+        it "Rejects integer literals that are too long" $ do
+            runGoldenError defaultSettings "error-int-too-long"
 
 runGolden :: CompilerSettings -> Elara.Backend -> FilePath -> GoldenTest String
 runGolden settings backend goldenName = do
