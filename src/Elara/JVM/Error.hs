@@ -88,6 +88,7 @@ instance Pretty JVMLoweringError where
         "Method has too many local variables:" <+> pretty n <> ". The JVM limit is 65535."
     pretty (MethodTooManyStack n) =
         "Method has too many stack entries:" <+> pretty n <> ". The JVM limit is 65535."
+    pretty (H2JVMError l) = show l
 
 instance ElaraDiagnostic JVMLoweringError where
     diagnosticMessage = pretty
