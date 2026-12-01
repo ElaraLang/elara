@@ -1,0 +1,35 @@
+name: "Dev shell"
+on:
+  push:
+    branches:
+      - "main"
+    paths: &paths
+      - "flake.nix"
+      - "flake.lock"
+      - "nix/**"
+      - "package.yaml"
+      - "cabal.project"
+      - "elara.cabal"
+      - ".github/workflows/devshell.yaml"
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+concurrency:
+  group: "devshell-${{ github.ref }}"
+  cancel-in-progress: true
+jobs:
+  devshell-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: DeterminateSystems/nix-installer-action@main
+        name: Install Nix
+        with:
+          extra-conf: |
+            accept-flake-config = true
+      - uses: ryanccn/attic-action@v0
+        with:
+          endpoint: https://cache.bristermitten.me/
+          cache: elara
+          token: ${{ secrets.ATTIC_TOKEN }}
+      - run: nix develop -c true
