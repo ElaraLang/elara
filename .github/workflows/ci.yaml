@@ -52,7 +52,7 @@ jobs:
         run: install -D result-wasm/bin/elara.wasm docs/public/live/elara.wasm
       - name: Build site
         run: nix shell --inputs-from . nixpkgs#nodejs nixpkgs#just -c just docs-build
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: docs/dist
   deploy:
