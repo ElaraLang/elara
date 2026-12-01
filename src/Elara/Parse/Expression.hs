@@ -17,7 +17,7 @@ import Data.Set qualified as Set
 
 import Elara.AST.Extensions
 import Elara.AST.Location
-import Elara.AST.Name (MaybeQualified (..), Name (..), VarName (..), nameText)
+import Elara.AST.Name (ConName (ConName), InfixName (..), MaybeQualified (..), VarName (..), nameText)
 import Elara.AST.Phase (NoExtension (..))
 import Elara.AST.Phases.Frontend
 import Elara.AST.Region (Located (..), SourceRegion, enclosingRegion, sourceRegion, spanningRegion, withLocationOf)
@@ -27,7 +27,7 @@ import Elara.Parse.Combinators (sepEndBy1')
 import Elara.Parse.Error
 import Elara.Parse.Indents
 import Elara.Parse.Literal (charLiteral, floatLiteral, integerLiteral, stringLiteral, unitLiteral)
-import Elara.Parse.Names (conName, opId, opName, unqualifiedVarName, varId, varName, varOrConName)
+import Elara.Parse.Names (conName, infixName, opId, opName, unqualifiedVarName, varId, varName)
 import Elara.Parse.Pattern
 import Elara.Parse.Primitives (Parser, located, token_, withPredicate)
 import Elara.Parse.Type (type')
@@ -120,8 +120,9 @@ cons = infixOp consName (\op l r -> EExtension (FrontendBinaryOperator (BinaryOp
     consName = do
         l <- located (token_ TokenDoubleColon)
         let Located loc _ = l
-        let consValue = MaybeQualified (NameCon "Cons") (Just Prim.primModuleName)
-        pure $ InfixedOp loc (tagLocated @VarNode $ consValue `withLocationOf` l)
+        let consValue = MaybeQualified (ConName "Cons") (Just Prim.primModuleName)
+        let infix' = InfixCon consValue
+        pure $ InfixedOp loc (tagLocated @VarNode $ infix' `withLocationOf` l)
 
 -- | Parser for function application (treated as an infix operator with no operator)
 functionCall = infixOp pass (\_ f x -> EApp NoExtension f x)
@@ -153,7 +154,7 @@ operator = (asciiOp <|> infixOp) <?> "operator"
     infixOp = do
         Located loc inner <- located $ do
             token_ TokenBacktick
-            op <- tagLocated @VarNode <$> located varOrConName
+            op <- tagLocated @VarNode <$> located infixName
             token_ TokenBacktick
             pure op
         pure $ InfixedOp loc inner

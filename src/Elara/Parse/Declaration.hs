@@ -3,17 +3,17 @@ module Elara.Parse.Declaration where
 import Text.Megaparsec (MonadParsec (notFollowedBy), choice, try)
 
 import Elara.AST.Location
-import Elara.AST.Name (ModuleName, VarName)
-import Elara.AST.Phase (ElaraPhase (..), NoExtension (..))
+import Elara.AST.Name (ModuleName)
+import Elara.AST.Phase (NoExtension (..))
 import Elara.AST.Phases.Frontend
-import Elara.AST.Region (HasSourceRegion (sourceRegion), Located (..), SourceRegion, unlocated)
+import Elara.AST.Region (Located (..), SourceRegion, unlocated)
 import Elara.AST.Types
 import Elara.Data.Pretty (Pretty (..))
 import Elara.Lexer.Token (Token (..))
 import Elara.Logging (logDebug)
 import Elara.Parse.Annotation (annotations)
 import Elara.Parse.Combinators (sepBy1')
-import Elara.Parse.Grammar (exprParser, letPreambleParser)
+import Elara.Parse.Grammar (letPreambleParser)
 import Elara.Parse.Names
 import Elara.Parse.Primitives (Parser, ignoringIndents, located, taggedLocated, token_)
 import Elara.Parse.Type (type', typeNotApplication)

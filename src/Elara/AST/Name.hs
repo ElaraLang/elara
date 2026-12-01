@@ -92,6 +92,13 @@ data DeclName
     | DeclType TypeName
     deriving (Data, Eq, Generic, Ord, Show)
 
+data InfixName var con = InfixVar var | InfixCon con
+    deriving (Data, Eq, Generic, Ord, Show)
+
+instance (Pretty var, Pretty con) => Pretty (InfixName var con) where
+    pretty (InfixVar v) = pretty v
+    pretty (InfixCon v) = pretty v
+
 class ToName name where
     toName :: name -> Name
 

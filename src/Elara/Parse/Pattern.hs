@@ -6,7 +6,7 @@ import Text.Megaparsec (choice, sepEndBy, try, (<?>))
 
 import Elara.AST.Extensions (ListTuplePatternExtension (..))
 import Elara.AST.Location
-import Elara.AST.Name (TypeName (TypeName), VarName (NormalVarName))
+import Elara.AST.Name (VarName (NormalVarName))
 import Elara.AST.Phases.Frontend
 import Elara.AST.Region (Located (..), SourceRegion, enclosingRegion)
 import Elara.AST.Types (Pattern (..), Pattern' (..))

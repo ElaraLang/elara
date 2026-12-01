@@ -29,13 +29,13 @@ import Elara.AST.Extensions
 import Elara.AST.Instances ()
 import Elara.AST.Location
 import Elara.AST.Module
-import Elara.AST.Name (ConName (..), DeclName (..), LowerAlphaName (..), MaybeQualified (MaybeQualified), ModuleName (..), Name (..), Qualified (Qualified), ToName (toName), TypeName (..), VarName (..))
+import Elara.AST.Name (ConName (..), DeclName (..), InfixName (..), LowerAlphaName (..), MaybeQualified (MaybeQualified), ModuleName (..), Name (..), Qualified (Qualified), ToName (toName), TypeName (..), VarName (..))
 import Elara.AST.Phase (NoExtension (..))
 import Elara.AST.Phases.Desugared
 import Elara.AST.Phases.Renamed
 import Elara.AST.Region (Located (Located), SourceRegion (..), enclosingRegion, generatedSourceRegion, sourceRegion, unlocated, withLocationOf)
 import Elara.AST.Types
-import Elara.AST.VarRef (VarRef, VarRef' (Global, Local), withName)
+import Elara.AST.VarRef (VarRef, VarRef' (Global, Local))
 import Elara.Data.AtLeast2List (AtLeast2List (AtLeast2List))
 import Elara.Data.Pretty
 import Elara.Data.Unique
@@ -645,18 +645,14 @@ renameBinaryOperator (SymOp opLoc occ) = do
     pure $ SymOp opLoc (TaggedLocate loc op'')
 renameBinaryOperator (InfixedOp opLoc (TaggedLocate l o)) = do
     op' <- case o of
-        MaybeQualified (NameValue n) q -> do
-            vn <- lookupVarName (TaggedLocate l (MaybeQualified (NormalVarName n) q))
-            pure $ withName (vn ^. unlocated)
-        MaybeQualified (NameOp n) q -> do
-            vn <- lookupVarName (TaggedLocate l (MaybeQualified (OperatorVarName n) q))
-            pure $ withName (vn ^. unlocated)
-        MaybeQualified (NameCon n) q -> do
+        InfixVar (MaybeQualified n q) -> do
+            vn <- lookupVarName (TaggedLocate l (MaybeQualified n q))
+            pure $ InfixVar (vn ^. unlocated)
+        InfixCon (MaybeQualified n q) -> do
             let typeLoc = wrap TypeNode (view sourceRegion l)
-            cn <- lookupConName (TaggedLocate typeLoc (MaybeQualified n q))
-            let sr = view sourceRegion l
-            pure $ Global (Located sr (NameCon <$> (cn ^. unlocated)))
-        MaybeQualified (NameType _) _ -> error "type names can't be used as infix operators"
+            (TaggedLocate _ cn') <- lookupConName (TaggedLocate typeLoc (MaybeQualified n q))
+
+            pure $ InfixCon cn'
     pure $ InfixedOp opLoc op'
 
 renamePattern :: forall r. (InnerRename r, Rock.Rock Elara.Query.Query :> r) => DesugaredPattern -> Eff r RenamedPattern

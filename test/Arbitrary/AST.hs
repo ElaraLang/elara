@@ -46,7 +46,14 @@ genBinaryOperator :: Gen (BinaryOperator () Frontend)
 genBinaryOperator =
     Gen.choice
         [ SymOp () <$> genMaybeQualified genOpName
-        , InfixedOp () . fmap toName <$> genMaybeQualified genNormalVarName
+        , InfixedOp () <$> genInfixName
+        ]
+
+genInfixName :: Gen (InfixName (MaybeQualified VarName) (MaybeQualified ConName))
+genInfixName =
+    Gen.choice
+        [ InfixVar . fmap NormalVarName <$> genMaybeQualified genNormalVarName
+        , InfixCon <$> genMaybeQualified genConName
         ]
 
 genExpr :: Gen (Expr () Frontend)

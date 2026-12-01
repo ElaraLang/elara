@@ -1,6 +1,6 @@
 module Elara.Parse.Names where
 
-import Elara.AST.Name (ConName (..), LowerAlphaName (..), MaybeQualified (..), ModuleName (..), Name (..), OpName (..), TypeName (..), VarName (..))
+import Elara.AST.Name (ConName (..), InfixName (..), LowerAlphaName (..), MaybeQualified (..), ModuleName (..), OpName (..), TypeName (..), VarName (..))
 import Elara.Lexer.Token
 import Elara.Parse.Primitives (Parser, inParens, satisfyMap)
 
@@ -10,8 +10,10 @@ moduleName = satisfyMap $ \case
     TokenConstructorIdentifier n -> Just $ ModuleName (one n)
     _ -> Nothing
 
-varOrConName :: Parser (MaybeQualified Name)
-varOrConName = (NameCon <<$>> conName) <|> (NameValue <<$>> normalVarName)
+infixName :: Parser (InfixName (MaybeQualified VarName) (MaybeQualified ConName))
+infixName =
+    (InfixCon <$> conName)
+        <|> (InfixVar . fmap NormalVarName <$> normalVarName)
 
 varName :: Parser (MaybeQualified VarName)
 varName = operatorVarName' <|> normalVarName'

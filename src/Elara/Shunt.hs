@@ -36,7 +36,7 @@ import Effectful.Writer.Static.Local qualified as Eff
 import Elara.AST.Extensions (BinaryOperatorExtension (..), InParensExtension (..))
 import Elara.AST.Location
 import Elara.AST.Module
-import Elara.AST.Name (ModuleName, Name (..), Qualified (..), VarName (..))
+import Elara.AST.Name (InfixName (..), ModuleName, Name (..), Qualified (..), VarName (..))
 import Elara.AST.Phase (NoExtension (..))
 import Elara.AST.PhaseCoerce (PhaseCoerce (..))
 import Elara.AST.Phases.Renamed
@@ -260,7 +260,8 @@ fixOperators = reassoc
 
 operatorRef :: BinaryOperator SourceRegion Renamed -> VarRef Name
 operatorRef (SymOp _ (TaggedLocate _ opRef)) = withName opRef
-operatorRef (InfixedOp _ vn) = vn
+operatorRef (InfixedOp _ (InfixVar vn)) = withName vn
+operatorRef (InfixedOp sr (InfixCon cn)) = Global $ Located sr (fmap NameCon cn)
 
 {- | Shunt a renamed expression into a shunted expression.
 This doesn't actually do much other than traverse the AST and convert types.
@@ -317,19 +318,10 @@ operatorToExpr (SymOp opLoc (TaggedLocate _ opRef)) =
      in (EVar NoExtension (TaggedLocate (wrap VarNode opLoc) varRef), opLoc)
 operatorToExpr (InfixedOp opLoc inName) =
     case inName of
-        Global (Located l (Qualified (NameValue n) m)) ->
-            (EVar NoExtension (TaggedLocate (wrap VarNode opLoc) (Global (Located l (Qualified (NormalVarName n) m)))), opLoc)
-        Global (Located l (Qualified (NameOp n) m)) ->
-            (EVar NoExtension (TaggedLocate (wrap VarNode opLoc) (Global (Located l (Qualified (OperatorVarName n) m)))), opLoc)
-        Global (Located _ (Qualified (NameCon n) m)) ->
-            (ECon NoExtension (TaggedLocate (wrap TypeNode opLoc) (Qualified n m)), opLoc)
-        Local (Located l (Unique (NameValue n) i)) ->
-            (EVar NoExtension (TaggedLocate (wrap VarNode opLoc) (Local (Located l (Unique (NormalVarName n) i)))), opLoc)
-        Local (Located l (Unique (NameOp n) i)) ->
-            (EVar NoExtension (TaggedLocate (wrap VarNode opLoc) (Local (Located l (Unique (OperatorVarName n) i)))), opLoc)
-        Local (Located _ (Unique (NameType _) _)) -> error "Shouldn't have local type names"
-        Global (Located _ (Qualified (NameType _) _)) -> error "Shouldn't have global type names"
-        Local (Located _ (Unique (NameCon _) _)) -> error "Shouldn't have local con names"
+        InfixVar v ->
+            (EVar NoExtension (TaggedLocate (wrap VarNode opLoc) v), opLoc)
+        InfixCon c ->
+            (ECon NoExtension (TaggedLocate (wrap TypeNode opLoc) c), opLoc)
 
 -- | Get the location of an expression
 exprLoc :: Expr SourceRegion p -> NodeLoc ExprNode SourceRegion

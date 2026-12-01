@@ -23,7 +23,7 @@ import Prettyprinter (Doc)
 
 import Elara.AST.Extensions
 import Elara.AST.Location (AstNode (TypeNode, VarNode))
-import Elara.AST.Name (ConName, LowerAlphaName, Name (..), OpName, Qualified (..), TypeName (..), VarName (..))
+import Elara.AST.Name (ConName, InfixName, LowerAlphaName, OpName, Qualified (..), TypeName (..), VarName (..))
 import Elara.AST.Phase
 import Elara.AST.Pretty
 import Elara.AST.Region (SourceRegion)
@@ -46,7 +46,7 @@ instance ElaraPhase Renamed where
     type ConstructorOccurrence Renamed loc = LocateNode TypeNode loc (Qualified ConName)
     type TypeOccurrence Renamed loc = LocateNode TypeNode loc (Qualified TypeName)
     type OperatorOccurrence Renamed loc = LocateNode VarNode loc (VarRef OpName)
-    type InfixedOccurrence Renamed loc = VarRef Name
+    type InfixedOccurrence Renamed loc = (InfixName (VarRef VarName) (Qualified ConName))
 
     -- Binders (uniquified)
     type ValueBinder Renamed loc = LocateNode VarNode loc (Unique VarName)
