@@ -1,6 +1,6 @@
 spec-version: 0.36.0
 name: elara
-version: 0.1.0 # x-release-please-version
+version: 0.2.0
 synopsis: See README for more info
 description: See README for more info
 author: Alexander Wood
@@ -12,7 +12,7 @@ github: ElaraLang/elara
 build-type: Simple
 extra-source-files:
   - jvm-stdlib/**/*.java
-  - stdlib/**/*.elr # embedded into the executable
+  - stdlib/**/*.elr
 language: GHC2024
 default-extensions:
   - OverloadedStrings
@@ -26,16 +26,17 @@ default-extensions:
   - TypeApplications
   - PartialTypeSignatures
 ghc-options:
-  - -W
-  - -Wno-name-shadowing
-  - -Wno-partial-type-signatures
-  - -Widentities
-  - -optP-Wno-nonportable-include-path
-  - -fno-show-valid-hole-fits
+  - '-W'
+  - '-Wno-name-shadowing'
+  - '-Wno-partial-type-signatures'
+  - '-Widentities'
+  - '-optP-Wno-nonportable-include-path'
+  - '-fno-show-valid-hole-fits'
 dependencies:
   - name: base
-    version: ">=4.21.1.0 && <4.22"
-    mixin: [hiding (Prelude)]
+    version: '>=4.21.1.0 && <4.22'
+    mixin:
+      - hiding (Prelude)
 library:
   source-dirs: src
   build-tools:
@@ -83,15 +84,15 @@ library:
     - utf8-string >=0.3.7 && <1.1
     - witch >=1.3.1.0 && <1.4
   when:
-    - condition: "!arch(wasm32)"
-      # no terminal on wasm
+    - condition: '!arch(wasm32)'
       dependencies:
         - terminal-size >=0.3.0 && <0.4
 executables:
   elara:
     main: Main.hs
     source-dirs: app
-    generated-other-modules: [Paths_elara]
+    generated-other-modules:
+      - Paths_elara
     dependencies:
       - elara
       - autodocodec >=0.4.0.0 && <0.8
@@ -102,10 +103,11 @@ executables:
       - opt-env-conf >=0.5.0.0 && <0.18
       - relude
     when:
-      # wasm has no threaded RTS
-      - condition: "!arch(wasm32)"
-        ghc-options: [-threaded, -rtsopts, -with-rtsopts=-N]
-# hedgehog generators shared by the test suites
+      - condition: '!arch(wasm32)'
+        ghc-options:
+          - '-threaded'
+          - '-rtsopts'
+          - '-with-rtsopts=-N'
 internal-libraries:
   arbitrary:
     source-dirs: test-lib
@@ -119,7 +121,8 @@ tests:
   elara-test:
     main: Spec.hs
     source-dirs: test
-    default-extensions: [QuasiQuotes]
+    default-extensions:
+      - QuasiQuotes
     dependencies:
       - elara
       - arbitrary
@@ -146,9 +149,11 @@ tests:
       - template-haskell
       - text
     when:
-      # wasm has no threaded RTS
-      - condition: "!arch(wasm32)"
-        ghc-options: [-threaded, -rtsopts, -with-rtsopts=-N]
+      - condition: '!arch(wasm32)'
+        ghc-options:
+          - '-threaded'
+          - '-rtsopts'
+          - '-with-rtsopts=-N'
   elara-grammar:
     main: Conformance.hs
     source-dirs: editors/textmate
@@ -166,8 +171,10 @@ tests:
       - relude
       - text
     when:
-      # no node on wasm and this is platform independent anyway
       - condition: arch(wasm32)
         buildable: false
-      - condition: "!arch(wasm32)"
-        ghc-options: [-threaded, -rtsopts, -with-rtsopts=-N]
+      - condition: '!arch(wasm32)'
+        ghc-options:
+          - '-threaded'
+          - '-rtsopts'
+          - '-with-rtsopts=-N'
