@@ -1,0 +1,9 @@
+[error E10019]: Type name used in constructor position: Int
+     ╭──▶ test/test_resources/golden_inputs/error-rename-alias-as-expression.elr@6:9-6:12
+     │
+   6 │ let x = Int
+     •         ┬──
+     •         ╰╸ Type used as constructor here
+     •
+     │ Note: Expected a constructor, but Int is a type
+─────╯

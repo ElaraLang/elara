@@ -113,32 +113,6 @@ qualifyTypeName locName = do
                 Just ((Local _) :| []) -> error "can't have local type names"
                 Just many -> throwError $ AmbiguousTypeName (Located sr (NameType n)) many
 
-qualifyConName :: (InnerRename r, Rock.Rock Elara.Query.Query :> r) => TaggedLocate TypeNode SourceRegion (MaybeQualified ConName) -> Eff r (TaggedLocate TypeNode SourceRegion (Qualified ConName))
-qualifyConName locName = do
-    let sr = view sourceRegion locName
-    case locName ^. unlocated of
-        MaybeQualified n (Just m) -> do
-            let moduleName = TaggedLocate (wrap ModuleNode sr) m
-            ensureExistsAndExposed moduleName (Located sr (NameCon n))
-            pure $ Qualified n m <$ locName
-        MaybeQualified n@(ConName conName) Nothing -> do
-            conNames' <- use' (field' @"constructorNames" @RenameState)
-            m <- Eff.ask
-            case Map.lookup n conNames' of
-                Nothing -> do
-                    -- also check typeNames in case the user used a type instead of con
-                    typeNames <- use' (field' @"typeNames" @RenameState)
-                    case Map.lookup (TypeName conName) typeNames of
-                        Just (typeName@(Global (Located _ ((Qualified tn modName)))) :| []) -> do
-                            referencedMod <- Rock.fetch (Elara.Query.DesugaredModule modName)
-                            let suggestions = constructorsOf tn referencedMod
-                            throwError $ TypeNameUsedAsConstructor (Located sr (NameCon n)) m typeName suggestions
-                        -- if it's ambiguous or not found, forget about it and just report non-existing
-                        _ -> throwError $ UnknownName (Located sr (NameCon n)) m conNames'
-                Just ((Global v) :| []) -> pure $ v ^. unlocated <$ locName
-                Just ((Local _) :| []) -> error "can't have local con names"
-                Just many -> throwError $ AmbiguousConName (Located sr (NameCon n)) many
-
 askCurrentModule :: InnerRename r => Eff r (Module SourceRegion Desugared)
 askCurrentModule = do
     m <- Eff.ask
@@ -146,52 +120,71 @@ askCurrentModule = do
         Nothing -> throwError UnknownCurrentModule
         Just m' -> pure m'
 
+-- | Lookup some name from the 'RenameState'
 lookupGenericName ::
     (UniqueGen :> r, Rock.Rock Elara.Query.Query :> r, _) =>
     (Ord name, ToName name, Show name) =>
+    -- | A lens from the 'RenameState' to the actual name map to lookup from
     Lens' RenameState (Map name (NonEmpty (VarRef name))) ->
+    -- | Produce a 'RenameError' in the case of an ambiguous reference
     (Located Name -> NonEmpty (VarRef name) -> RenameError) ->
+    -- | The name to lookup
     TaggedLocate node SourceRegion (MaybeQualified name) ->
+    -- | Produce a 'RenameError' in the case of an unknown name
+    (Located Name -> Maybe (Module SourceRegion Desugared) -> Map name (NonEmpty (VarRef name)) -> Eff r RenameError) ->
     Eff r (TaggedLocate node SourceRegion (VarRef name))
-lookupGenericName _ _ (TaggedLocate loc (MaybeQualified n (Just m))) = do
+lookupGenericName _ _ (TaggedLocate loc (MaybeQualified n (Just m))) _onUnknown = do
     let sr = view sourceRegion loc
     let moduleName = TaggedLocate (wrap ModuleNode sr) m
     ensureExistsAndExposed moduleName (Located sr (toName n))
     pure $ TaggedLocate loc $ Global (Located sr (Qualified n m))
-lookupGenericName lens ambiguousError (TaggedLocate loc (MaybeQualified n Nothing)) = do
+lookupGenericName lens ambiguousError (TaggedLocate loc (MaybeQualified n Nothing)) onUnknown = do
     let sr = view sourceRegion loc
     names' <- use' lens
     m <- Eff.ask
     case m of
         Nothing ->
             case Map.lookup n names' of
-                Nothing -> throwError $ UnknownName (Located sr $ toName n) m names'
+                Nothing -> onUnknown (Located sr $ toName n) m names' >>= throwError
                 Just (v :| []) -> pure $ TaggedLocate loc v
                 Just many -> throwError $ ambiguousError (Located sr $ toName n) many
         Just m' -> case maybe [] (NonEmpty.filter ((m' `isImportedBy`) . fmap toName)) (Map.lookup n names') of
             [v] -> pure $ TaggedLocate loc v
-            [] -> throwError $ UnknownName (Located sr $ toName n) (Just m') names'
+            [] -> onUnknown (Located sr $ toName n) (Just m') names' >>= throwError
             (x : xs) -> throwError $ ambiguousError (Located sr $ toName n) (x :| xs)
 
 lookupVarName :: _ => TaggedLocate VarNode SourceRegion (MaybeQualified VarName) -> Eff r (TaggedLocate VarNode SourceRegion (VarRef VarName))
-lookupVarName = lookupGenericName (field' @"varNames") AmbiguousVarName
-
-lookupTypeName :: (InnerRename r, Rock.Rock Elara.Query.Query :> r) => TaggedLocate TypeNode SourceRegion (MaybeQualified TypeName) -> Eff r (TaggedLocate TypeNode SourceRegion (Qualified TypeName))
-lookupTypeName n = do
-    TaggedLocate loc ref <- lookupGenericName (field' @"typeNames") AmbiguousTypeName n
-    case ref of
-        Local _ -> error "can't have local type names"
-        Global v -> pure $ TaggedLocate loc (v ^. unlocated)
+lookupVarName n = lookupGenericName (field' @"varNames") AmbiguousVarName n (\name m names -> pure (UnknownName name m names))
 
 lookupConName ::
     (InnerRename r, Rock.Rock Elara.Query.Query :> r) =>
     TaggedLocate TypeNode SourceRegion (MaybeQualified ConName) ->
     Eff r (TaggedLocate TypeNode SourceRegion (Qualified ConName))
 lookupConName n = do
-    TaggedLocate loc ref <- lookupGenericName (field' @"constructorNames") AmbiguousConName n
+    let MaybeQualified con _ = n ^. unlocated
+    TaggedLocate loc ref <- lookupGenericName (field' @"constructorNames") AmbiguousConName n (unknownCon con)
     case ref of
         Local _ -> error "can't have local con names"
         Global v -> pure $ TaggedLocate loc (v ^. unlocated)
+
+{- | Report an error of an unknown constructor, considering 2 subcases:
+1. An unknown constructor may be a type name used by mistake, in which case suggest that type's constructors instead
+2. The name might be completely non-existent in all scopes
+-}
+unknownCon ::
+    (InnerRename r, Rock.Rock Elara.Query.Query :> r) =>
+    ConName ->
+    Located Name ->
+    Maybe (Module SourceRegion Desugared) ->
+    Map ConName (NonEmpty (VarRef ConName)) ->
+    Eff r RenameError
+unknownCon (ConName con) name m names = do
+    typeNames <- use' (field' @"typeNames" @RenameState)
+    case Map.lookup (TypeName con) typeNames of
+        Just (typeName@(Global (Located _ (Qualified tn modName))) :| []) -> do
+            referencedMod <- Rock.fetch (Elara.Query.DesugaredModule modName)
+            pure $ TypeNameUsedAsConstructor name m typeName (constructorsOf tn referencedMod)
+        _ -> pure $ UnknownName name m names
 
 lookupTypeVar :: _ => LowerAlphaName -> Eff r (Maybe (Unique LowerAlphaName))
 lookupTypeVar n = do
@@ -456,7 +449,7 @@ renameDeclaration (Declaration dloc (Declaration' mn body)) = do
 
 renameAnnotation :: (InnerRename r, Rock.Rock Elara.Query.Query :> r) => Annotation SourceRegion Desugared -> Eff r (Annotation SourceRegion Renamed)
 renameAnnotation (Annotation name args) = do
-    name' <- qualifyConName name
+    name' <- lookupConName name
 
     args' <- traverse (\(AnnotationArg e) -> AnnotationArg <$> renameExpr e) args
     pure $ Annotation name' args'
@@ -684,7 +677,7 @@ renamePattern (Pattern loc meta p') = do
         Eff.modify @RenameState (the @"varNames" %~ Map.insert (vn ^. unlocated) (one $ Local (stripTag vn')))
         pure $ PVar vn'
     renamePattern' _ (PCon cn ps) = do
-        cn' <- qualifyConName cn
+        cn' <- lookupConName cn
         ps' <- traverse renamePattern ps
         pure $ PCon cn' ps'
     renamePattern' ploc (PExtension ext) = renamePatternExtension ploc ext

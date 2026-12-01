@@ -1,0 +1,7 @@
+[error E1001]: Unknown name: Purple
+     ╭──▶ test/test_resources/golden_inputs/error-rename-unknown-constructor.elr@6:9-6:15
+     │
+   6 │ let x = Purple
+     •         ┬─────
+     •         ╰╸ referenced here
+─────╯

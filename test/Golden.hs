@@ -206,6 +206,12 @@ spec = describe "Golden tests" $ do
             it "A constructor defined by two types" $
                 runGoldenError defaultSettings "error-rename-ambiguous-constructor"
 
+            it "A type alias used as a constructor has no suggestions" $
+                runGoldenError defaultSettings "error-rename-alias-as-expression"
+
+            it "A constructor that doesn't exist" $
+                runGoldenError defaultSettings "error-rename-unknown-constructor"
+
     describe "Type inference characterisation" $ do
         describe "Generalises where it should" $ do
             forM_ availableBackends $ \backend -> describe ("On backend " <> show backend) $ do
