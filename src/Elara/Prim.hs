@@ -127,7 +127,7 @@ knownTypeInfo = \case
             (mkPrimQual (TypeName internal))
 
 -- | The unqualified constructor names for each wired-in primitive.
-wiredInPrimCtors :: IsString s => WiredInPrim -> [Qualified s]
+wiredInPrimCtors :: WiredInPrim -> [Qualified ConName]
 wiredInPrimCtors = \case
     WiredInBool -> [trueCtorName, falseCtorName]
     WiredInList -> [nilCtorName, consCtorName]
@@ -278,27 +278,27 @@ primKindCheckContext =
         ]
         <> fromList ((\kt -> (knownQualified (knownTypeInfo kt), TypeKind)) <$> allKnownTypes)
 
-trueCtorName, falseCtorName :: IsString s => Qualified s
-trueCtorName = mkPrimQual "True"
-falseCtorName = mkPrimQual "False"
+trueCtorName, falseCtorName :: Qualified ConName
+trueCtorName = mkPrimQual (ConName "True")
+falseCtorName = mkPrimQual (ConName "False")
 
-nilCtorName, consCtorName :: IsString s => Qualified s
-nilCtorName = mkPrimQual "Nil"
-consCtorName = mkPrimQual "Cons"
+nilCtorName, consCtorName :: Qualified ConName
+nilCtorName = mkPrimQual (ConName "Nil")
+consCtorName = mkPrimQual (ConName "Cons")
 
-tuple2CtorName :: IsString s => Qualified s
-tuple2CtorName = mkPrimQual "Tuple2"
+tuple2CtorName :: Qualified ConName
+tuple2CtorName = mkPrimQual (ConName "Tuple2")
 
-ltCtorName, eqCtorName, gtCtorName :: IsString s => Qualified s
-ltCtorName = mkPrimQual "LT"
-eqCtorName = mkPrimQual "EQ"
-gtCtorName = mkPrimQual "GT"
+ltCtorName, eqCtorName, gtCtorName :: Qualified ConName
+ltCtorName = mkPrimQual (ConName "LT")
+eqCtorName = mkPrimQual (ConName "EQ")
+gtCtorName = mkPrimQual (ConName "GT")
 
-unitCtorName :: IsString s => Qualified s
-unitCtorName = mkPrimQual "Unit"
+unitCtorName :: Qualified ConName
+unitCtorName = mkPrimQual (ConName "Unit")
 
 tupleNCtorName :: Int -> Qualified ConName
-tupleNCtorName n = mkPrimQual ("Tuple" <> show n)
+tupleNCtorName n = mkPrimQual (ConName ("Tuple" <> show n))
 
 tupleNTypeName :: Int -> Qualified TypeName
 tupleNTypeName n = mkPrimQual (TypeName ("Tuple" <> show n))

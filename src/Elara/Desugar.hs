@@ -13,7 +13,7 @@ import Effectful.State.Extra
 import Elara.AST.Extensions
 import Elara.AST.Location
 import Elara.AST.Module
-import Elara.AST.Name hiding (name)
+import Elara.AST.Name
 import Elara.AST.Phase (NoExtension (..))
 import Elara.AST.PhaseCoerce (PhaseCoerce (..))
 import Elara.AST.Phases.Desugared
