@@ -1,6 +1,6 @@
 spec-version: 0.36.0
 name: elara
-version: 0.1.0
+version: 0.1.0 # x-release-please-version
 synopsis: See README for more info
 description: See README for more info
 author: Alexander Wood
