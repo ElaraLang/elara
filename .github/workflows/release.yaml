@@ -1,13 +1,49 @@
-name: "Dev release"
+name: "Release"
 on:
   push:
     branches:
       - "main"
 jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - uses: googleapis/release-please-action@v5
+        id: release
+      - name: Check out the release PR
+        if: steps.release.outputs.pr
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ fromJSON(steps.release.outputs.pr).headBranchName }}
+      - uses: DeterminateSystems/nix-installer-action@main
+        if: steps.release.outputs.pr
+        with:
+          extra-conf: |
+            accept-flake-config = true
+      - name: Regenerate the cabal file
+        if: steps.release.outputs.pr
+        run: nix run --inputs-from . nixpkgs#hpack
+      - name: Commit the cabal file if it changed
+        if: steps.release.outputs.pr
+        run: |
+          git diff --quiet elara.cabal && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git commit -m "chore: update cabal file" elara.cabal
+          git push
   build:
+    needs: release-please
+    # a release-please failure shouldn't block the dev build
+    if: ${{ !cancelled() }}
     # on the job so that a release is never cancelled partway through uploading
     concurrency:
-      group: dev-build-${{ matrix.arch }}
+      group: build-${{ needs.release-please.outputs.tag_name || 'dev' }}-${{ matrix.arch }}
       cancel-in-progress: true
     strategy:
       fail-fast: false
@@ -74,8 +110,9 @@ jobs:
         with:
           name: elara-${{ matrix.arch }}
           path: elara-${{ matrix.arch }}
-  release:
+  dev-release:
     needs: build
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -93,3 +130,20 @@ jobs:
           body: |
             Automatically rebuilt from the latest `main` commit (${{ github.sha }}).
           files: artifacts/*
+  upload-release:
+    needs: [release-please, build]
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.release-please.outputs.release_created == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Attach binaries to the release
+        run: gh release upload "$TAG" artifacts/* --clobber
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.release-please.outputs.tag_name }}
