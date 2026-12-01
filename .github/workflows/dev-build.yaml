@@ -45,8 +45,8 @@ jobs:
       - name: Restore nix store cache
         uses: nix-community/cache-nix-action@v7
         with:
-          # Only key on the nix config so other changes don't invalidate cache
-          primary-key: nix-${{ matrix.arch }}-${{ hashFiles('flake.lock', 'flake.nix', 'nix/**') }}
+          # Only key on the nix config and dependencies so other changes don't invalidate cache
+          primary-key: nix-${{ matrix.arch }}-${{ hashFiles('flake.lock', 'flake.nix', 'nix/**', 'package.yaml', 'cabal.project') }}
           restore-prefixes-first-match: nix-${{ matrix.arch }}-
           gc-max-store-size: 8G
           # replace superseded caches for this arch, but never the one that was just restored or saved
