@@ -10,7 +10,7 @@ import Data.Text qualified as Text
 import Hedgehog.Gen qualified as Gen
 import Hedgehog.Range qualified as Range
 
-import Elara.AST.Name (LowerAlphaName (..), MaybeQualified (..), ModuleName (..), OpName (..), TypeName (..), VarName (..))
+import Elara.AST.Name (ConName (..), LowerAlphaName (..), MaybeQualified (..), ModuleName (..), OpName (..), TypeName (..), VarName (..))
 import Elara.Parse.Expression (reservedWords)
 
 genLowerAlphaText :: Gen Text
@@ -109,6 +109,9 @@ genNormalVarName = LowerAlphaName <$> genLowerAlphaText
 
 genTypeName :: Gen TypeName
 genTypeName = TypeName <$> genUpperAlphaText
+
+genConName :: Gen ConName
+genConName = ConName <$> genUpperAlphaText
 
 genModuleName :: Gen ModuleName
 genModuleName = ModuleName <$> Gen.nonEmpty (Range.linear 1 3) genUpperAlphaText

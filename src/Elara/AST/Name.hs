@@ -44,22 +44,31 @@ Since type variables can't be operators though, we don't use 'VarName' for them
 newtype LowerAlphaName = LowerAlphaName Text
     deriving (Data, Eq, Generic, IsString, Ord, Show)
 
+-- | A name that _must_ represent the name of a type
 newtype TypeName = TypeName Text
     deriving (Data, Eq, Generic, IsString, Ord, Semigroup, Show)
 
+-- | A name that represents the name of some operator, typically on the value level but potentially on the type level
 newtype OpName = OpName Text
     deriving (Data, Eq, Generic, IsString, Ord, Show)
 
+-- | A name that must represent the name of a constructor
+newtype ConName = ConName Text
+    deriving (Data, Eq, Generic, IsString, Ord, Semigroup, Show)
+
+-- | Any type of name
 data Name
     = NameValue LowerAlphaName
     | NameType TypeName
     | NameOp OpName
+    | NameCon ConName
     deriving (Data, Eq, Generic, Ord, Show)
 
 instance Hashable Name
 instance Hashable TypeName
 instance Hashable VarName
 instance Hashable OpName
+instance Hashable ConName
 instance Hashable LowerAlphaName
 
 type UniqueName = Unique Name
@@ -93,6 +102,9 @@ instance ToName VarName where
 instance ToName TypeName where
     toName = NameType
 
+instance ToName ConName where
+    toName = NameCon
+
 instance ToName OpName where
     toName = NameOp
 
@@ -123,6 +135,10 @@ instance NameLike LowerAlphaName where
 
 instance NameLike TypeName where
     nameText (TypeName name) = name
+    fullNameText = nameText
+
+instance NameLike ConName where
+    nameText (ConName name) = name
     fullNameText = nameText
 
 instance NameLike OpName where
@@ -160,14 +176,17 @@ instance NameLike Name where
     nameText (NameValue name) = nameText name
     nameText (NameType name) = nameText name
     nameText (NameOp name) = nameText name
+    nameText (NameCon name) = nameText name
 
     fullNameText (NameValue name) = fullNameText name
     fullNameText (NameType name) = fullNameText name
     fullNameText (NameOp name) = fullNameText name
+    fullNameText (NameCon name) = fullNameText name
 
     moduleName (NameValue name) = moduleName name
     moduleName (NameType name) = moduleName name
     moduleName (NameOp name) = moduleName name
+    moduleName (NameCon name) = moduleName name
 
 instance NameLike DeclName where
     nameText (DeclVar vn) = nameText vn
@@ -217,6 +236,7 @@ instance Pretty Name where
     pretty (NameValue name) = pretty name
     pretty (NameType name) = pretty name
     pretty (NameOp name) = pretty name
+    pretty (NameCon name) = pretty name
 
 instance Pretty DeclName where
     pretty = pretty . toName
@@ -236,6 +256,9 @@ instance Pretty (MaybeQualified VarName) where
 instance Pretty TypeName where
     pretty (TypeName n) = Style.typeName (pretty n)
 
+instance Pretty ConName where
+    pretty (ConName n) = Style.constructor (pretty n)
+
 instance Pretty OpName where
     pretty (OpName n) = Style.operator (pretty n)
 
@@ -245,10 +268,9 @@ instance Pretty LowerAlphaName where
 instance ToJSON n => ToJSON (Qualified n)
 
 instance ToJSON ModuleName
-
 instance ToJSON VarName
-
 instance ToJSON OpName
+instance ToJSON ConName
 
 instance ToJSON TypeName
 

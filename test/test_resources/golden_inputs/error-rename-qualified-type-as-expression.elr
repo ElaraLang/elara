@@ -1,0 +1,8 @@
+import Prelude
+import Elara.Prim
+
+type Colour = Red | Green
+
+let x = Elara.Prim.Associativity
+
+let main = println 1

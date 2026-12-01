@@ -78,7 +78,7 @@ unit =
 
 namedType :: Parser FrontendType
 namedType =
-    locatedType $ TUserDefined . tagLocated @TypeNode <$> located conName
+    locatedType $ TUserDefined . tagLocated @TypeNode <$> located typeName
 
 recordType :: Parser FrontendType
 recordType = locatedType $ inBraces $ do

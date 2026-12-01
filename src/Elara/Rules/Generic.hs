@@ -40,9 +40,9 @@ declarationName (Declaration _ (Declaration' _ body)) =
 -- | Check if a declaration contains a type declaration with the given constructor name
 hasConstructor ::
     ( ElaraPhase ast
-    , ConstructorBinder ast SourceRegion ~ TaggedLocate TypeNode SourceRegion (Qualified TypeName)
+    , ConstructorBinder ast SourceRegion ~ TaggedLocate TypeNode SourceRegion (Qualified ConName)
     ) =>
-    Qualified TypeName ->
+    Qualified ConName ->
     Declaration SourceRegion ast ->
     Bool
 hasConstructor qn (Declaration _ (Declaration' _ (DeclarationBody _ body'))) =
@@ -76,12 +76,12 @@ genericGetConstructorDeclaration ::
     forall ast es.
     ( ElaraPhase ast
     , Error ElaraError :> es
-    , ConstructorBinder ast SourceRegion ~ TaggedLocate TypeNode SourceRegion (Qualified TypeName)
-    , ConstructorOccurrence ast SourceRegion ~ TaggedLocate TypeNode SourceRegion (Qualified TypeName)
+    , ConstructorBinder ast SourceRegion ~ TaggedLocate TypeNode SourceRegion (Qualified ConName)
+    , ConstructorOccurrence ast SourceRegion ~ TaggedLocate TypeNode SourceRegion (Qualified ConName)
     ) =>
     -- | injected fetcher
     (ModuleName -> Eff es (Module SourceRegion ast)) ->
-    Qualified TypeName ->
+    Qualified ConName ->
     Eff es (Maybe (Declaration SourceRegion ast))
 genericGetConstructorDeclaration fetchMod constructorName@(Qualified typeName modName) = do
     Module _ m' <- fetchMod modName
@@ -126,7 +126,6 @@ genericGetDeclarationAnnotations fetchReqDecl qn = do
 genericGetDeclarationAnnotationsOfType ::
     forall ast es.
     ( ElaraPhase ast
-    , TypeOccurrence ast SourceRegion ~ ConstructorOccurrence ast SourceRegion
     , HasSourceRegion (ConstructorOccurrence ast SourceRegion)
     , TopTypeBinder ast SourceRegion ~ TaggedLocate TypeNode SourceRegion (Qualified TypeName)
     , Error ElaraError :> es
@@ -134,8 +133,8 @@ genericGetDeclarationAnnotationsOfType ::
     -- | injected fetchAnns
     (Qualified Name -> Eff es [Annotation SourceRegion ast]) ->
     -- | injected fetchCtor
-    (Qualified TypeName -> Eff es (Maybe (Declaration SourceRegion ast))) ->
-    (TypeOccurrence ast SourceRegion -> Qualified TypeName) ->
+    (Qualified ConName -> Eff es (Maybe (Declaration SourceRegion ast))) ->
+    (ConstructorOccurrence ast SourceRegion -> Qualified ConName) ->
     (Qualified Name, Qualified TypeName) ->
     Eff es [Annotation SourceRegion ast]
 genericGetDeclarationAnnotationsOfType fetchAnns fetchCtor extractTN (Qualified name modName, annName) = do
@@ -150,7 +149,7 @@ genericGetDeclarationAnnotationsOfType fetchAnns fetchCtor extractTN (Qualified 
 
 requireConstructor ::
     Error ElaraError :> es =>
-    SourceRegion -> (Qualified TypeName -> Eff es (Maybe (Declaration SourceRegion ast))) -> Qualified TypeName -> Eff es (Declaration SourceRegion ast)
+    SourceRegion -> (Qualified ConName -> Eff es (Maybe (Declaration SourceRegion ast))) -> Qualified ConName -> Eff es (Declaration SourceRegion ast)
 requireConstructor loc lookup name = do
     maybe <- lookup name
     case maybe of

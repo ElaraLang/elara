@@ -1,0 +1,9 @@
+[error]: Ambiguous constructor name: Red
+     •
+     │ Note: The name is ambiguous, and could refer to any of the following:
+     │       • Main.Red
+     │       • Main.Red
+     │ Hint: Try qualifying the name with the module name.
+     │ Hint: Try removing all but one of the imports causing the ambiguity.
+     │ Hint: Try excluding Red from the exposing list of all but one of the imports.
+─────╯

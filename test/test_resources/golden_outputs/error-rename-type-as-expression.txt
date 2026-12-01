@@ -1,0 +1,7 @@
+[error E1001]: Unknown name: Colour
+     ╭──▶ test/test_resources/golden_inputs/error-rename-type-as-expression.elr@6:9-6:15
+     │
+   6 │ let x = Colour
+     •         ┬─────
+     •         ╰╸ referenced here
+─────╯

@@ -1,0 +1,9 @@
+[error E1009]: LeftAssociative does not exist in module Elara.Prim
+     ╭──▶ test/test_resources/golden_inputs/error-rename-qualified-constructor-as-type.elr@6:9-6:35
+     │
+   6 │ def x : Elara.Prim.LeftAssociative
+     •         ┬─────────────────────────
+     •         ╰╸ referenced here
+     •
+     │ Hint: Check the spelling, or consult the documentation for Elara.Prim
+─────╯

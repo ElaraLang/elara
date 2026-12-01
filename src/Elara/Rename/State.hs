@@ -8,7 +8,7 @@ import Elara.AST.VarRef
 import Elara.Data.Unique
 
 {- | The state used during renaming. Keeps track of all in-scope known names.
-Specifically, it maps the "unqualified" name ot all known references to that name.
+Specifically, it maps the "unqualified" name of all known references to that name.
 -}
 data RenameState = RenameState
     { varNames :: Map VarName (NonEmpty (VarRef VarName))
@@ -17,6 +17,8 @@ data RenameState = RenameState
     -- ^ All the type names in scope
     , typeVars :: Map LowerAlphaName (Unique LowerAlphaName)
     -- ^ All the type variables in scope
+    , constructorNames :: Map ConName (NonEmpty (VarRef ConName))
+    -- ^ all known constructor names in scope
     }
     deriving (Generic, Show)
 
@@ -26,8 +28,8 @@ insertMerging ::
 insertMerging k x = Map.insertWith ((NonEmpty.nub .) . (<>)) k (one x)
 
 instance Semigroup RenameState where
-    RenameState v1 t1 tv1 <> RenameState v2 t2 tv2 =
-        RenameState (v1 <> v2) (t1 <> t2) (tv1 <> tv2)
+    RenameState v1 t1 tv1 cN1 <> RenameState v2 t2 tv2 cN2 =
+        RenameState (v1 <> v2) (t1 <> t2) (tv1 <> tv2) (cN1 <> cN2)
 
 instance Monoid RenameState where
-    mempty = RenameState mempty mempty mempty
+    mempty = RenameState mempty mempty mempty mempty

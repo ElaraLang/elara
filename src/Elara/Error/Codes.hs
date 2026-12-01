@@ -103,6 +103,9 @@ unknownCurrentModule = "[Internal] E10017" -- todo: why is this internal but not
 duplicateDeclAfterDesugar :: ErrorCode
 duplicateDeclAfterDesugar = "E10018"
 
+typeUsedWhereConstructorExpected :: ErrorCode
+typeUsedWhereConstructorExpected = "E10019"
+
 samePrecedence :: ErrorCode
 samePrecedence = "E2001"
 

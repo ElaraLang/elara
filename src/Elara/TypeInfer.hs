@@ -23,7 +23,7 @@ import Data.Set qualified as Set
 
 import Elara.AST.Location
 import Elara.AST.Module
-import Elara.AST.Name (LowerAlphaName (..), ModuleName (..), Name (..), NameLike (nameText), Qualified (..), ToName (..), TypeName, VarName (..), unqualified)
+import Elara.AST.Name (ConName, LowerAlphaName (..), ModuleName (..), Name (..), NameLike (nameText), Qualified (..), ToName (..), TypeName, VarName (..), unqualified)
 import Elara.AST.Phase (NoExtension (..))
 import Elara.AST.PhaseCoerce (PhaseCoerce (..))
 import Elara.AST.Phases.Kinded (KindedType)
@@ -326,7 +326,7 @@ declarationName (New.Declaration _ (New.Declaration' _ (New.DeclarationBody _ bo
         New.DeclBodyExtension v -> absurd v
 
 -- | Collect all constructor references from a shunted expression
-collectConstructors :: NewS.ShuntedExpr -> [Qualified TypeName]
+collectConstructors :: NewS.ShuntedExpr -> [Qualified ConName]
 collectConstructors (New.Expr _ _ e') = case e' of
     New.ECon _ (TaggedLocate _ qtn) -> [qtn]
     New.EVar _ _ -> []
@@ -345,7 +345,7 @@ collectConstructors (New.Expr _ _ e') = case e' of
     New.EExtension v -> absurd v
 
 -- | Collect constructor references from a shunted pattern
-collectPatternConstructors :: NewS.ShuntedPattern -> [Qualified TypeName]
+collectPatternConstructors :: NewS.ShuntedPattern -> [Qualified ConName]
 collectPatternConstructors (New.Pattern _ _ p') = case p' of
     New.PCon (TaggedLocate _ qtn) pats -> qtn : concatMap collectPatternConstructors pats
     _ -> []

@@ -29,7 +29,7 @@ import Elara.AST.Extensions
 import Elara.AST.Instances ()
 import Elara.AST.Location
 import Elara.AST.Module
-import Elara.AST.Name (DeclName (..), LowerAlphaName (..), MaybeQualified (MaybeQualified), ModuleName (..), Name (..), Qualified (Qualified), ToName (toName), TypeName (..), VarName (..))
+import Elara.AST.Name (ConName (..), DeclName (..), LowerAlphaName (..), MaybeQualified (MaybeQualified), ModuleName (..), Name (..), Qualified (Qualified), ToName (toName), TypeName (..), VarName (..))
 import Elara.AST.Phase (NoExtension (..))
 import Elara.AST.Phases.Desugared
 import Elara.AST.Phases.Renamed
@@ -113,6 +113,32 @@ qualifyTypeName locName = do
                 Just ((Local _) :| []) -> error "can't have local type names"
                 Just many -> throwError $ AmbiguousTypeName (Located sr (NameType n)) many
 
+qualifyConName :: (InnerRename r, Rock.Rock Elara.Query.Query :> r) => TaggedLocate TypeNode SourceRegion (MaybeQualified ConName) -> Eff r (TaggedLocate TypeNode SourceRegion (Qualified ConName))
+qualifyConName locName = do
+    let sr = view sourceRegion locName
+    case locName ^. unlocated of
+        MaybeQualified n (Just m) -> do
+            let moduleName = TaggedLocate (wrap ModuleNode sr) m
+            ensureExistsAndExposed moduleName (Located sr (NameCon n))
+            pure $ Qualified n m <$ locName
+        MaybeQualified n@(ConName conName) Nothing -> do
+            conNames' <- use' (field' @"constructorNames" @RenameState)
+            m <- Eff.ask
+            case Map.lookup n conNames' of
+                Nothing -> do
+                    -- also check typeNames in case the user used a type instead of con
+                    typeNames <- use' (field' @"typeNames" @RenameState)
+                    case Map.lookup (TypeName conName) typeNames of
+                        Just (typeName@(Global (Located _ ((Qualified tn modName)))) :| []) -> do
+                            referencedMod <- Rock.fetch (Elara.Query.DesugaredModule modName)
+                            let suggestions = constructorsOf tn referencedMod
+                            throwError $ TypeNameUsedAsConstructor (Located sr (NameCon n)) m typeName suggestions
+                        -- if it's ambiguous or not found, forget about it and just report non-existing
+                        _ -> throwError $ UnknownName (Located sr (NameCon n)) m conNames'
+                Just ((Global v) :| []) -> pure $ v ^. unlocated <$ locName
+                Just ((Local _) :| []) -> error "can't have local con names"
+                Just many -> throwError $ AmbiguousConName (Located sr (NameCon n)) many
+
 askCurrentModule :: InnerRename r => Eff r (Module SourceRegion Desugared)
 askCurrentModule = do
     m <- Eff.ask
@@ -155,6 +181,16 @@ lookupTypeName n = do
     TaggedLocate loc ref <- lookupGenericName (field' @"typeNames") AmbiguousTypeName n
     case ref of
         Local _ -> error "can't have local type names"
+        Global v -> pure $ TaggedLocate loc (v ^. unlocated)
+
+lookupConName ::
+    (InnerRename r, Rock.Rock Elara.Query.Query :> r) =>
+    TaggedLocate TypeNode SourceRegion (MaybeQualified ConName) ->
+    Eff r (TaggedLocate TypeNode SourceRegion (Qualified ConName))
+lookupConName n = do
+    TaggedLocate loc ref <- lookupGenericName (field' @"constructorNames") AmbiguousConName n
+    case ref of
+        Local _ -> error "can't have local con names"
         Global v -> pure $ TaggedLocate loc (v ^. unlocated)
 
 lookupTypeVar :: _ => LowerAlphaName -> Eff r (Maybe (Unique LowerAlphaName))
@@ -340,7 +376,7 @@ addDeclarationToContext decl@(Declaration _dloc (Declaration' declMN body)) = do
         -- Add all the constructor names to context
         TypeDeclarationBody _ _ (ADT ctors) _ _ _ -> for_ ctors $ \(cn, _) ->
             let tn = cn ^. unlocated
-             in Eff.modify @RenameState $ over (the @"typeNames") $ insertMerging tn (global tn)
+             in Eff.modify @RenameState $ over (the @"constructorNames") $ insertMerging tn (global tn)
         _ -> pass
 
 -- | Ensure that a name exists in the context and is exposed
@@ -358,7 +394,7 @@ elementExistsInModule (Module _ m') n' =
             toName (declarationName decl) == n'
                 || case decl of
                     Declaration _ (Declaration' _ (DeclarationBody _ (TypeDeclarationBody _ _ (ADT ctors) _ _ _))) ->
-                        any (\(cn, _) -> NameType (cn ^. unlocated) == n') ctors
+                        any (\(cn, _) -> NameCon (cn ^. unlocated) == n') ctors
                     _ -> False
         )
         m'.moduleDeclarations
@@ -420,7 +456,8 @@ renameDeclaration (Declaration dloc (Declaration' mn body)) = do
 
 renameAnnotation :: (InnerRename r, Rock.Rock Elara.Query.Query :> r) => Annotation SourceRegion Desugared -> Eff r (Annotation SourceRegion Renamed)
 renameAnnotation (Annotation name args) = do
-    name' <- qualifyTypeName name
+    name' <- qualifyConName name
+
     args' <- traverse (\(AnnotationArg e) -> AnnotationArg <$> renameExpr e) args
     pure $ Annotation name' args'
 
@@ -499,7 +536,7 @@ renameType antv (TExtension (TupleType (AtLeast2List fst' snd' []))) = do
     pure $ TApp (Type loc () base) snd''
 renameType antv (TExtension (TupleType tupleElems)) = do
     -- turn it into Elara.Prim.TupleN type
-    let tupleName = Prim.tupleNCtorName (length tupleElems)
+    let tupleName = Prim.tupleNTypeName (length tupleElems)
 
     elems' <- traverse (renameSimpleTypeWith antv) tupleElems
     let loc = foldr1 enclosingRegion (fmap (\(Type l _ _) -> l) elems')
@@ -520,7 +557,7 @@ renameExpr (Expr loc () e') = Expr loc () <$> renameExpr' e'
     renameExpr' (EChar i) = pure (EChar i)
     renameExpr' EUnit = pure EUnit
     renameExpr' (EVar NoExtension i) = EVar NoExtension <$> lookupVarName i
-    renameExpr' (ECon NoExtension i) = ECon NoExtension <$> lookupTypeName i
+    renameExpr' (ECon NoExtension i) = ECon NoExtension <$> lookupConName i
     renameExpr' (ELam NoExtension pat body) = renameLambda pat body
     renameExpr' (EApp NoExtension e1 e2) = EApp NoExtension <$> renameExpr e1 <*> renameExpr e2
     renameExpr' (ETyApp e1 t1) = ETyApp <$> renameExpr e1 <*> renameSimpleType t1
@@ -588,7 +625,7 @@ renameExpr (Expr loc () e') = Expr loc () <$> renameExpr' e'
         pure (EApp NoExtension base snd'')
     renameExprExtension (DesugaredTuple (TupleExpression tupleElems)) = do
         -- turn it into Elara.Prim.TupleN type
-        let tupleName :: Qualified TypeName = Prim.tupleNCtorName (length tupleElems)
+        let tupleName = Prim.tupleNCtorName (length tupleElems)
 
         elems' <- traverse renameExpr tupleElems
         let typeLoc = wrap TypeNode (view sourceRegion loc)
@@ -621,12 +658,12 @@ renameBinaryOperator (InfixedOp opLoc (TaggedLocate l o)) = do
         MaybeQualified (NameOp n) q -> do
             vn <- lookupVarName (TaggedLocate l (MaybeQualified (OperatorVarName n) q))
             pure $ withName (vn ^. unlocated)
-        MaybeQualified (NameType n) q -> do
+        MaybeQualified (NameCon n) q -> do
             let typeLoc = wrap TypeNode (view sourceRegion l)
-            tn <- lookupTypeName (TaggedLocate typeLoc (MaybeQualified n q))
+            cn <- lookupConName (TaggedLocate typeLoc (MaybeQualified n q))
             let sr = view sourceRegion l
-            let qualifiedName = NameType <$> (tn ^. unlocated)
-            pure $ Global (Located sr qualifiedName)
+            pure $ Global (Located sr (NameCon <$> (cn ^. unlocated)))
+        MaybeQualified (NameType _) _ -> error "type names can't be used as infix operators"
     pure $ InfixedOp opLoc op'
 
 renamePattern :: forall r. (InnerRename r, Rock.Rock Elara.Query.Query :> r) => DesugaredPattern -> Eff r RenamedPattern
@@ -647,7 +684,7 @@ renamePattern (Pattern loc meta p') = do
         Eff.modify @RenameState (the @"varNames" %~ Map.insert (vn ^. unlocated) (one $ Local (stripTag vn')))
         pure $ PVar vn'
     renamePattern' _ (PCon cn ps) = do
-        cn' <- qualifyTypeName cn
+        cn' <- qualifyConName cn
         ps' <- traverse renamePattern ps
         pure $ PCon cn' ps'
     renamePattern' ploc (PExtension ext) = renamePatternExtension ploc ext
@@ -821,3 +858,11 @@ typeIsRecursive targetType (Type _loc () t) = case t of
     TRecord fields -> asum (fmap (typeIsRecursive targetType . snd) fields)
     TList t' -> typeIsRecursive targetType t'
     TExtension v -> absurd v
+
+-- | The constructors of a type declared in the module. Empty for aliases and unknown types
+constructorsOf :: TypeName -> Module SourceRegion Desugared -> [ConName]
+constructorsOf tn (Module _ m') = concatMap constructors m'.moduleDeclarations
+  where
+    constructors (Declaration _ (Declaration' _ (DeclarationBody _ (TypeDeclarationBody n _ (ADT ctors) _ _ _))))
+        | n ^. unlocated == tn = map (view (_1 % unlocated)) (toList ctors)
+    constructors _ = []

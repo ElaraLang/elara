@@ -1,0 +1,7 @@
+[error E1001]: Unknown name: Colour
+     ╭──▶ test/test_resources/golden_inputs/error-rename-type-as-infix.elr@6:12-6:18
+     │
+   6 │ let x = 1 `Colour` 2
+     •            ┬───── 
+     •            ╰╸ referenced here
+─────╯

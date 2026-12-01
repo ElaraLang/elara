@@ -164,6 +164,7 @@ operatorRenameState =
             { varNames = fromList $ map mkFakeVarP ["+", "-", "*", "/", "|>", "=="]
             , typeNames = fromList []
             , typeVars = fromList []
+            , constructorNames = fromList []
             }
   where
     mkFakeVarP name = (OperatorVarName name, one $ mkFakeVar name)

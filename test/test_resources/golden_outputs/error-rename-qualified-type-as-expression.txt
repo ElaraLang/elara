@@ -1,0 +1,9 @@
+[error E1009]: Associativity does not exist in module Elara.Prim
+     ╭──▶ test/test_resources/golden_inputs/error-rename-qualified-type-as-expression.elr@6:9-6:33
+     │
+   6 │ let x = Elara.Prim.Associativity
+     •         ┬───────────────────────
+     •         ╰╸ referenced here
+     •
+     │ Hint: Check the spelling, or consult the documentation for Elara.Prim
+─────╯

@@ -13,4 +13,4 @@ primitiveRenameState =
             []
         types =
             fromList ((\x -> (x, one $ Global (mkPrimVarRef x))) <$> primitiveTypes)
-     in RenameState vars types mempty
+     in RenameState vars types mempty mempty

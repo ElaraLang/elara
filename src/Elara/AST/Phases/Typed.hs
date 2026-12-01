@@ -4,7 +4,7 @@
 module Elara.AST.Phases.Typed where
 
 import Elara.AST.Location
-import Elara.AST.Name (OpName, Qualified, TypeName, VarName)
+import Elara.AST.Name (ConName, OpName, Qualified, TypeName, VarName)
 import Elara.AST.Phase
 import Elara.AST.Pretty
 import Elara.AST.Region (SourceRegion)
@@ -23,7 +23,7 @@ type data Typed
 
 instance ElaraPhase Typed where
     type ValueOccurrence Typed loc = LocateNode VarNode loc (VarRef VarName)
-    type ConstructorOccurrence Typed loc = LocateNode TypeNode loc (Qualified TypeName)
+    type ConstructorOccurrence Typed loc = LocateNode TypeNode loc (Qualified ConName)
     type TypeOccurrence Typed loc = LocateNode TypeNode loc (Qualified TypeName)
     type OperatorOccurrence Typed loc = LocateNode VarNode loc (VarRef OpName)
     type InfixedOccurrence Typed loc = LocateNode VarNode loc (VarRef VarName)
@@ -32,7 +32,7 @@ instance ElaraPhase Typed where
     type TopValueBinder Typed loc = LocateNode VarNode loc (Qualified VarName)
     type TopTypeBinder Typed loc = LocateNode TypeNode loc (Qualified TypeName)
     type TypeVariable Typed loc = LocateNode TypeNode loc UniqueTyVar
-    type ConstructorBinder Typed loc = LocateNode TypeNode loc (Qualified TypeName)
+    type ConstructorBinder Typed loc = LocateNode TypeNode loc (Qualified ConName)
     type LambdaBinder Typed loc = TypedLambdaParam (Unique VarName) loc Typed
 
     type ExpressionMeta Typed loc = Monotype SourceRegion

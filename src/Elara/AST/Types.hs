@@ -86,7 +86,7 @@ data TypeDeclaration loc p
 
 -- | Annotation on a declaration
 data Annotation loc p = Annotation
-    { annotationName :: TypeOccurrence p loc
+    { annotationName :: ConstructorOccurrence p loc
     , annotationArgs :: [AnnotationArg loc p]
     }
     deriving (Generic)

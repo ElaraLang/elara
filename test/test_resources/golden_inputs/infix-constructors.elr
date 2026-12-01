@@ -1,0 +1,17 @@
+import Prelude
+import Elara.Prim
+
+type Pair = | Pair Int Int
+
+def first : Pair -> Int
+let first p = match p with
+    Pair a _ -> a
+
+def headOrZero : List Int -> Int
+let headOrZero xs = match xs with
+    [] -> 0
+    (x :: _) -> x
+
+let main =
+    println (toString (headOrZero (1 :: Nil)))
+    println (toString (first (2 `Pair` 3)))

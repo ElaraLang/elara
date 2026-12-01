@@ -4,7 +4,7 @@
 module Elara.AST.Phases.Shunted where
 
 import Elara.AST.Location
-import Elara.AST.Name (LowerAlphaName, OpName, Qualified, TypeName, VarName)
+import Elara.AST.Name (ConName, LowerAlphaName, OpName, Qualified, TypeName, VarName)
 import Elara.AST.Phase
 import Elara.AST.Pretty
 import Elara.AST.Region (SourceRegion)
@@ -17,7 +17,7 @@ type data Shunted
 
 instance ElaraPhase Shunted where
     type ValueOccurrence Shunted loc = LocateNode VarNode loc (VarRef VarName)
-    type ConstructorOccurrence Shunted loc = LocateNode TypeNode loc (Qualified TypeName)
+    type ConstructorOccurrence Shunted loc = LocateNode TypeNode loc (Qualified ConName)
     type TypeOccurrence Shunted loc = LocateNode TypeNode loc (Qualified TypeName)
     type OperatorOccurrence Shunted loc = LocateNode VarNode loc (VarRef OpName)
     type InfixedOccurrence Shunted loc = LocateNode VarNode loc (VarRef VarName)
@@ -26,7 +26,7 @@ instance ElaraPhase Shunted where
     type TopValueBinder Shunted loc = LocateNode VarNode loc (Qualified VarName)
     type TopTypeBinder Shunted loc = LocateNode TypeNode loc (Qualified TypeName)
     type TypeVariable Shunted loc = LocateNode TypeNode loc (Unique LowerAlphaName)
-    type ConstructorBinder Shunted loc = LocateNode TypeNode loc (Qualified TypeName)
+    type ConstructorBinder Shunted loc = LocateNode TypeNode loc (Qualified ConName)
     type LambdaBinder Shunted loc = TypedLambdaParam (Unique VarName) loc Shunted
 
     type ExpressionMeta Shunted loc = ()
