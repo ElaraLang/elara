@@ -9,7 +9,7 @@ import starlightLinksValidator from 'starlight-links-validator';
 import sourceLinks from './src/plugins/source-links.ts';
 
 const repo = 'ElaraLang/elara';
-const haddockDir = fileURLToPath(new URL('../haddocks/elara', import.meta.url));
+const haddockDir = fileURLToPath(new URL('../haddocks', import.meta.url));
 if (!existsSync(haddockDir))
   console.warn('No Haddock build found, <Haddock> links cannot be validated. Run `just haddock`.');
 

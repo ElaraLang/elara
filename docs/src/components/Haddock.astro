@@ -56,7 +56,7 @@ function validateAndAnchor(name: string): string {
   return `#${found}`;
 }
 
-const href = `/haddock/elara/${page}${name === undefined ? "" : validateAndAnchor(name)}`;
+const href = `/haddock/${page}${name === undefined ? "" : validateAndAnchor(name)}`;
 ---
 
 <a class="hs-ref" href={href} title={`Haddock: ${qualified}`}>

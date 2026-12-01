@@ -22,7 +22,7 @@ cabal.project.local
 .ghc.environment.*
 .HTF/
 .hie/
-haddocks/
+haddocks
 
 ### IDE/support
 # Vim

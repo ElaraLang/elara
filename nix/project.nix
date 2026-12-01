@@ -12,6 +12,11 @@ pkgs.haskell-nix.cabalProject' (
       (
         { pkgs, lib, ... }:
         lib.mkIf (!pkgs.stdenv.hostPlatform.isWasm) {
+          # link dependencies' docs to hackage rather than into the nix store
+          packages.elara.components.library.setupHaddockFlags = [
+            "--html-location='https://hackage.haskell.org/package/$pkg-$version/docs'"
+          ];
+
           # we run javac at build-time to bundle the JVM stdlib
           packages.elara.components.library.build-tools = [ pkgs.pkgsBuildBuild.jdk_headless ];
           # the JVM golden tests run the compiled classes with java

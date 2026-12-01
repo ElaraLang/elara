@@ -48,7 +48,7 @@ test-grammar:
 
 # Build the compiler's Haddock into haddocks/ (the docs site checks its links against it)
 haddock:
-    cabal haddock-project --hackage
+    nix build .#elara-haddock -o haddocks --print-build-logs
 
 # Install the docs dependencies
 docs-install:
@@ -63,3 +63,5 @@ docs-build: docs-install
     npm --prefix docs run check
     npm --prefix docs run build
     cp -R haddocks/. docs/dist/haddock
+    # files from nix store are read-only
+    chmod -R u+w docs/dist/haddock

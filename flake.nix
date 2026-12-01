@@ -60,6 +60,14 @@
           flake = project.flake { crossPlatforms = p: [ p.wasi32 ]; };
           exes = p: p.hsPkgs.elara.components.exes;
           inherit (exes project) elara;
+          elara-wasm = import ./nix/wasm.nix {
+            inherit pkgs;
+            inherit (exes project.projectCross.wasi32) elara;
+          };
+          elara-haddock = import ./nix/haddock.nix {
+            inherit pkgs;
+            elara = project.hsPkgs.elara.components.library;
+          };
           # the musl cross target for this machine's architecture
           muslCross = if pkgs.stdenv.hostPlatform.isAarch64 then "aarch64-multiplatform-musl" else "musl64";
         in
@@ -77,16 +85,15 @@
             };
           };
           checks = flake.checks // {
+            # add wasm and haddock to checks so they're always built
+            # and other jobs can just fetch them
+            inherit elara-wasm elara-haddock;
             editors-typecheck = (import ./nix/editors.nix { inherit pkgs; }).typecheck;
           };
           packages = {
             default = elara;
-            inherit elara;
+            inherit elara elara-wasm elara-haddock;
             weeder-report = import ./nix/weeder.nix { inherit pkgs project; };
-            elara-wasm = import ./nix/wasm.nix {
-              inherit pkgs;
-              inherit (exes project.projectCross.wasi32) elara;
-            };
           }
           // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
             elara-static = (exes project.projectCross.${muslCross}).elara;
