@@ -6,8 +6,9 @@
 This stage handles:
 1. Renaming all variables, types, and type variables, adding module qualification or unique suffixes to avoid name clashes
 2. Desugaring any "first-class" pattern matches into normal match expressions (eg '\[] -> 1' to '\x -> match x with [] -> 1')
-3. Desugaring blocks into let-in chains (and monad operations soon), eg 'let y = 1; y + 1' to 'let y = 1 in y + 1'
-Note that until the monad operations are implemented, we can't fully remove blocks, as we have nothing to translate 'f x; g x' into
+3. Desugaring blocks into let-in chains, eg 'let y = 1; y + 1' to 'let y = 1 in y + 1'
+    This includes the monadic operations, e.g. `let! y = ...; x` becoming `... >>= \y -> x`
+    All blocks are removed at this stage (or an error is thrown if they can't be removed)
 -}
 module Elara.Rename (renameExpr, InnerRename) where
 
