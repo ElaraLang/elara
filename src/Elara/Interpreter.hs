@@ -117,7 +117,7 @@ instance ElaraDiagnostic InterpreterError where
     diagnosticMessage = pretty
 
 data Value
-    = Int Integer
+    = Int Int64
     | String Text
     | Char Char
     | Double Double

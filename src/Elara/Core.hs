@@ -160,7 +160,7 @@ substTypeVar tv replaceWith = transform f
         other -> other
 
 data Literal
-    = Int !Integer
+    = Int !Int64
     | String !Text
     | Char !Char
     | Double !Double

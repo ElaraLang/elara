@@ -1,0 +1,12 @@
+import Elara.Prim 
+
+def pow : Int -> Int -> Int
+let pow x n =
+    match n with
+        0 -> 1
+        1 -> x
+        n -> x * pow x (n - 1)
+
+let main = 
+    let max32Bit = pow 2 63 + 10000000
+    println max32Bit

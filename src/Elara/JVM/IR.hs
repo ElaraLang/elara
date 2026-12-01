@@ -86,10 +86,10 @@ data Instruction
     deriving (Show)
 
 data Expr
-    = -- | Literal integer, emitted as a java.lang.Integer object (not a primitive int)
-      LitInt Integer
-    | -- | Literal integer emitted as a JVM primitive int
-      PrimitiveLitInt Integer
+    = -- | Literal integer, emitted as a java.lang.Long object (not a primitive int)
+      LitInt Int64
+    | -- | Literal integer emitted as a JVM primitive int, e.g. for array indices
+      PrimitiveLitInt Int32
     | -- | Literal string
       LitString Text
     | -- | Literal double

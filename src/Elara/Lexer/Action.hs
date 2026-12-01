@@ -2,7 +2,9 @@
 
 module Elara.Lexer.Action where
 
+import Effectful.Error.Static (throwError)
 import Effectful.State.Static.Local
+import Relude.Unsafe (read)
 
 import Data.Text qualified as Text
 
@@ -91,3 +93,11 @@ nestedBlockComment _ _ = do
 -- | Consume any character inside block comment
 commentChar :: LexAction
 commentChar _ _ = pure Nothing
+
+intToken :: LexAction
+intToken len matched = case toIntegralSized (read (toString matched) :: Integer) :: Maybe Int64 of
+    Just n -> parametrizedTok TokenInt (const n) len matched
+    Nothing -> do
+        start <- getPosition len
+        region <- createRegionStartingAt start
+        throwError $ IntegerLiteralOutOfBounds region matched

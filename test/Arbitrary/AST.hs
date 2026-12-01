@@ -28,7 +28,7 @@ genPattern =
         [ Normalise.mkPat . PVar . NormalVarName <$> genNormalVarName
         , pure (Normalise.mkPat PWildcard)
         , pure (Normalise.mkPat PUnit)
-        , Normalise.mkPat . PInt <$> genInteger
+        , Normalise.mkPat . PInt <$> genInt64
         , Normalise.mkPat . PFloat <$> genDouble
         , Normalise.mkPat . PString <$> genLowerAlphaText
         , Normalise.mkPat . PChar <$> Gen.unicode
@@ -63,7 +63,7 @@ genExpr' :: Gen (Expr' () Frontend)
 genExpr' =
     Gen.recursive
         Gen.choice
-        [ EInt <$> genInteger
+        [ EInt <$> genInt64
         , EFloat <$> genDouble
         , EString <$> genLowerAlphaText
         , EChar <$> Gen.unicode

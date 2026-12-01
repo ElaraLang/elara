@@ -12,7 +12,7 @@ import Elara.Data.AtLeast2List (AtLeast2List)
 import Elara.AST.Types qualified as New
 
 data ConstVal
-    = ConstInt Integer
+    = ConstInt Int64
     | ConstString Text
     | ConstChar Char
     | ConstUnit

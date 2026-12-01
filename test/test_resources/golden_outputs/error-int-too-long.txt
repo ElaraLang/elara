@@ -1,0 +1,9 @@
+[error E0007]: Integer literal out of bounds: 10000000000000000000000000000000000000000
+     ╭──▶ test/test_resources/golden_inputs/error-int-too-long.elr@2:13-2:54
+     │
+   2 │     let x = 10000000000000000000000000000000000000000
+     •             ┬────────────────────────────────────────
+     •             ╰╸ This literal is out of bounds
+     •
+     │ Hint: Elara only supports 64-bit integers, i.e. from -9223372036854775808 to 9223372036854775807
+─────╯

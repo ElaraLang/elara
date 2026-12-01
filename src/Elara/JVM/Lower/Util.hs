@@ -50,7 +50,7 @@ lowerType t = case t of
 -- | Map an opaque primitive directly to its JVM type
 lowerPrimType :: OpaquePrim -> FieldType
 lowerPrimType = \case
-    PrimInt -> ObjectFieldType "java.lang.Integer"
+    PrimInt -> ObjectFieldType "java.lang.Long"
     PrimString -> ObjectFieldType "Elara.String"
     PrimChar -> ObjectFieldType "java.lang.Character"
     PrimDouble -> ObjectFieldType "java.lang.Double"

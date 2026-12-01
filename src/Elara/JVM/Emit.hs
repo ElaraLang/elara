@@ -262,11 +262,11 @@ Returns the type that will be on top of the stack after emitting the expression,
 emitExpr :: EmitCode r => IR.Expr -> Eff r (Maybe ClassInfoType)
 emitExpr expr = case expr of
     IR.LitInt n -> do
-        emit $ LDC (LDCInt $ fromInteger n) -- TODO: fromInteger bad
-        emit $ JVM.InvokeStatic (ClassInfoType "java.lang.Integer") "valueOf" (MethodDescriptor [PrimitiveFieldType JVM.JInt] (TypeReturn $ ObjectFieldType "java.lang.Integer"))
-        pure $ Just (ClassInfoType "java.lang.Integer")
+        emit $ LDC (LDCLong n)
+        emit $ JVM.InvokeStatic (ClassInfoType "java.lang.Long") "valueOf" (MethodDescriptor [PrimitiveFieldType JVM.JLong] (TypeReturn $ ObjectFieldType "java.lang.Long"))
+        pure $ Just (ClassInfoType "java.lang.Long")
     IR.PrimitiveLitInt n -> do
-        emit $ JVM.LDC (LDCInt $ fromInteger n) -- TODO: fromInteger bad
+        emit $ JVM.LDC (LDCInt n)
         pure $ Just (PrimitiveClassInfoType JVM.JInt)
     IR.LitString s -> do
         emit $ JVM.New (ClassInfoType stringTypeName)
@@ -432,8 +432,8 @@ emitExpr expr = case expr of
                 emit $ GetStatic (ClassInfoType "Elara.Prelude") "negate" (ObjectFieldType "Elara.Func")
                 emitExpr a
                 emit $ JVM.InvokeInterface (ClassInfoType "Elara.Func") "run" (MethodDescriptor [javaObject] (TypeReturn javaObject))
-                emit $ CheckCast (ClassInfoType "java.lang.Integer")
-                pure $ Just (ClassInfoType "java.lang.Integer")
+                emit $ CheckCast (ClassInfoType "java.lang.Long")
+                pure $ Just (ClassInfoType "java.lang.Long")
             (IR.CorePrim Prim.PrimPrintln, [msg]) -> do
                 emitExpr msg
                 emit $ JVM.InvokeStatic (ClassInfoType "Elara.IO") "println" (MethodDescriptor [ObjectFieldType "java.lang.Object"] (TypeReturn (ObjectFieldType "Elara.IO")))
@@ -461,8 +461,8 @@ emitExpr expr = case expr of
             (IR.CorePrim Prim.PrimCompare, [a, b]) -> do
                 emitExpr a
                 emitExpr b
-                emit $ JVM.InvokeStatic (ClassInfoType "Elara.PrimOps") "compare" (MethodDescriptor [javaObject, javaObject] (TypeReturn $ ObjectFieldType "java.lang.Integer"))
-                pure $ Just (ClassInfoType "java.lang.Integer")
+                emit $ JVM.InvokeStatic (ClassInfoType "Elara.PrimOps") "compare" (MethodDescriptor [javaObject, javaObject] (TypeReturn $ ObjectFieldType "java.lang.Long"))
+                pure $ Just (ClassInfoType "java.lang.Long")
             (IR.CorePrim Prim.PrimIOPure, [x]) -> do
                 emitExpr x
                 emit $ JVM.InvokeStatic (ClassInfoType "Elara.IO") "pure" (MethodDescriptor [javaObject] (TypeReturn $ ObjectFieldType "Elara.IO"))
@@ -562,8 +562,8 @@ emitBinaryIntOp funcName a b = do
     -- Apply second argument: stack is [add_a], need [add_a, b] -> [result]
     emitExpr b
     emit $ JVM.InvokeInterface (ClassInfoType "Elara.Func") "run" (MethodDescriptor [javaObject] (TypeReturn javaObject))
-    emit $ CheckCast (ClassInfoType "java.lang.Integer")
-    pure $ Just (ClassInfoType "java.lang.Integer")
+    emit $ CheckCast (ClassInfoType "java.lang.Long")
+    pure $ Just (ClassInfoType "java.lang.Long")
 
 -- | Emit a method call on Elara.String
 emitStringMethod :: EmitCode r => IR.Expr -> Text -> [FieldType] -> QualifiedClassName -> Eff r (Maybe ClassInfoType)

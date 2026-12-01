@@ -13,7 +13,7 @@ stringLiteral = satisfyMap $ \case
     TokenString i -> Just i
     _ -> Nothing
 
-integerLiteral :: Parser Integer
+integerLiteral :: Parser Int64
 integerLiteral = satisfyMap $ \case
     TokenInt i -> Just i
     _ -> Nothing
