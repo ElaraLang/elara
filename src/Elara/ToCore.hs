@@ -389,7 +389,7 @@ stripVarRefLoc (Global (Located _ qn)) = Global qn
 stripVarRefLoc (Local (Located _ un)) = Local un
 
 toCore :: HasCallStack => InnerToCoreC r => TypedExpr -> Eff r CoreExpr
-toCore le@(New.Expr _ t e) = do
+toCore (New.Expr _ t e) = do
     coreType <- typeToCore t
     let resolvePrimOps :: CoreExpr -> CoreExpr
         resolvePrimOps (Core.App fun (Core.Lit (Core.String key)))

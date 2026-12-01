@@ -18,8 +18,6 @@ import Elara.Data.AtLeast2List (AtLeast2List (AtLeast2List))
 import Normalise (mkExpr, mkPat, mkStatement)
 import Prelude hiding (Op)
 
-import Elara.Data.AtLeast2List qualified as AtLeast2List
-
 smallRecursive :: [Gen a] -> [Gen a]
 smallRecursive = fmap (Gen.scale (round . (* (0.6 :: Double)) . fromIntegral))
 

@@ -4,7 +4,7 @@
 
 module Elara.AST.Pretty where
 
-import Prettyprinter (Doc, flatAlt, group, hsep, indent, line, nest, parens, punctuate, vsep, (<+>))
+import Prettyprinter (Doc, flatAlt, group, hsep, line, nest, parens, punctuate, vsep, (<+>))
 
 import Elara.AST.Extensions
 import Elara.AST.Location
