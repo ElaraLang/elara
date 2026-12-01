@@ -74,7 +74,6 @@ pkgs.haskell-nix.cabalProject' (
         just
         just-lsp
         convco
-        git-cliff
         nixfmt
         wasmtime
         d2
