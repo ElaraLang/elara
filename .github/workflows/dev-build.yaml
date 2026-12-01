@@ -5,6 +5,10 @@ on:
       - "main"
 jobs:
   build:
+    # on the job so that a release is never cancelled partway through uploading
+    concurrency:
+      group: dev-build-${{ matrix.arch }}
+      cancel-in-progress: true
     strategy:
       fail-fast: false
       matrix:
