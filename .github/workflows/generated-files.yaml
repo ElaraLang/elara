@@ -1,4 +1,4 @@
-name: "CD"
+name: "Generated files"
 on:
   push:
     branches:
