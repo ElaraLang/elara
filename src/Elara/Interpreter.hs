@@ -11,7 +11,7 @@ import Data.Map qualified as Map
 import Data.Set qualified as Set
 import Data.Text qualified as Text
 
-import Elara.AST.Name (ModuleName (..), Qualified (..))
+import Elara.AST.Name (ModuleName (..), NameLike (nameText), Qualified (..))
 import Elara.AST.VarRef
 import Elara.Core hiding (Literal (..))
 import Elara.Core.Generic (Bind (..))
@@ -166,14 +166,14 @@ instance Pretty Value where
     pretty (String s) = pretty '"' <> pretty s <> pretty '"'
     pretty (Char c) = pretty c
     pretty (Double d) = pretty d
-    pretty (Ctor (DataCon listName _ _) []) | listName == Prim.nilCtorName = "[]"
-    pretty (Ctor (DataCon listName _ _) [head', tail']) | listName == Prim.consCtorName = "[" <> go head' tail' <> "]"
+    pretty (Ctor (DataCon listName _ _) []) | listName == (nameText <$> Prim.nilCtorName) = "[]"
+    pretty (Ctor (DataCon listName _ _) [head', tail']) | listName == (nameText <$> Prim.consCtorName) = "[" <> go head' tail' <> "]"
       where
-        go h (Ctor (DataCon listName' _ _) []) | listName' == Prim.nilCtorName = pretty h
-        go h (Ctor (DataCon listName' _ _) [h', t']) | listName' == Prim.consCtorName = pretty h <> ", " <> go h' t'
+        go h (Ctor (DataCon listName' _ _) []) | listName' == (nameText <$> Prim.nilCtorName) = pretty h
+        go h (Ctor (DataCon listName' _ _) [h', t']) | listName' == (nameText <$> Prim.consCtorName) = pretty h <> ", " <> go h' t'
         go h t = pretty h <> ", " <> pretty t
     pretty (Ctor c []) = pretty c.name
-    pretty (Ctor (DataCon tuple2 _ _) [arg1, arg2]) | tuple2 == Prim.tuple2CtorName = parens (pretty arg1 <> comma <+> pretty arg2)
+    pretty (Ctor (DataCon tuple2 _ _) [arg1, arg2]) | tuple2 == (nameText <$> Prim.tuple2CtorName) = parens (pretty arg1 <> comma <+> pretty arg2)
     pretty (Ctor c args) = parens (pretty c.name <+> hsep (pretty <$> args))
     pretty (Thunk _ _) = "<Thunk>"
     pretty p = gpretty p
@@ -250,10 +250,10 @@ evalPrim Prim.PrimGetArgs = do
     -- has to be handled specially because it has 0 args
     nilCon <-
         Rock.fetch (Elara.Query.GetDataCon Prim.nilCtorName)
-            ?:! throwError_ (MissingPrimType Prim.nilCtorName)
+            ?:! throwError_ (MissingPrimType (nameText <$> Prim.nilCtorName))
     consCon <-
         Rock.fetch (Elara.Query.GetDataCon Prim.consCtorName)
-            ?:! throwError_ (MissingPrimType Prim.consCtorName)
+            ?:! throwError_ (MissingPrimType (nameText <$> Prim.consCtorName))
 
     pure $ IOAction $ do
         args <- (.programArgs) <$> Rock.fetch Elara.Query.GetCompilerSettings

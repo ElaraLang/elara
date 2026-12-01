@@ -52,7 +52,7 @@ import Elara.Parse.Error (ElaraParseError, WParseErrorBundle (..))
 import Elara.Parse.Grammar
 import Elara.Parse.Primitives (Parser)
 import Elara.Parse.Stream (TokenStream (..))
-import Elara.Prim (KnownType (..), KnownTypeInfo (..), OpaquePrim (..), WiredInPrim (..), knownTypeInfo, primModuleName)
+import Elara.Prim (KnownType (..), KnownTypeInfo (..), OpaquePrim (..), WiredInPrim (..), falseCtorName, knownTypeInfo, trueCtorName)
 import Elara.Prim.Rename
 import Elara.ReadFile
 import Elara.Rename (renameExpr)
@@ -193,8 +193,8 @@ fakeTypeEnvironment =
         & addType (TermVarKey (qualifiedTest $ OperatorVarName "/")) (Lifted intToIntToInt)
         & addType (TermVarKey (qualifiedTest $ OperatorVarName "|>")) (Lifted intToIntToInt)
         & addType (TermVarKey (qualifiedTest $ OperatorVarName "==")) (Lifted intToIntToBool)
-        & addType (DataConKey (Qualified "True" primModuleName)) (Lifted boolType)
-        & addType (DataConKey (Qualified "False" primModuleName)) (Lifted boolType)
+        & addType (DataConKey trueCtorName) (Lifted boolType)
+        & addType (DataConKey falseCtorName) (Lifted boolType)
   where
     intType = TypeConstructor testRegion (knownQualified (knownTypeInfo (KnownOpaque PrimInt))) []
     boolType = TypeConstructor testRegion (knownQualified (knownTypeInfo (KnownWiredIn WiredInBool))) []

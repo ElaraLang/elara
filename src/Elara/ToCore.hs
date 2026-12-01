@@ -95,8 +95,8 @@ primCtorSymbolTable :: CtorSymbolTable
 primCtorSymbolTable =
     CtorSymbolTable
         ( fromList
-            [ (Prim.trueCtorName, trueCtor)
-            , (Prim.falseCtorName, falseCtor)
+            [ (nameText <$> Prim.trueCtorName, trueCtor)
+            , (nameText <$> Prim.falseCtorName, falseCtor)
             ]
         )
         ( fromList

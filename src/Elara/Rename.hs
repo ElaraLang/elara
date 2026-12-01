@@ -523,7 +523,7 @@ renameType antv (TExtension (TupleType (AtLeast2List fst' snd' []))) = do
     let Type fstLoc _ _ = fst'
     let Type sndLoc _ _ = snd'
     let loc = enclosingRegion fstLoc sndLoc
-    let tupleCtor = Type loc () (TUserDefined (TaggedLocate loc Prim.tuple2CtorName))
+    let tupleCtor = Type loc () (TUserDefined (TaggedLocate loc (Prim.tupleNTypeName 2)))
     let base = TApp tupleCtor fst''
 
     pure $ TApp (Type loc () base) snd''

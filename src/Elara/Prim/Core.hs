@@ -10,7 +10,7 @@ wiredInTyCon :: WiredInPrim -> TyCon
 wiredInTyCon p =
     let info = knownTypeInfo (KnownWiredIn p)
         ctors = wiredInPrimCtors p
-     in TyCon (nameText <$> knownQualified info) (TyADT ctors)
+     in TyCon (nameText <$> knownQualified info) (TyADT (fmap nameText <$> ctors))
 
 boolCon :: TyCon
 boolCon = wiredInTyCon WiredInBool
@@ -50,10 +50,10 @@ ioCon :: TyCon
 ioCon = opaquePrimTyCon PrimIO
 
 trueCtor :: DataCon
-trueCtor = DataCon trueCtorName (ConTy boolCon) boolCon
+trueCtor = DataCon (nameText <$> trueCtorName) (ConTy boolCon) boolCon
 
 falseCtor :: DataCon
-falseCtor = DataCon falseCtorName (ConTy boolCon) boolCon
+falseCtor = DataCon (nameText <$> falseCtorName) (ConTy boolCon) boolCon
 
 unitCtor :: DataCon
-unitCtor = DataCon unitCtorName (ConTy unitCon) unitCon
+unitCtor = DataCon (nameText <$> unitCtorName) (ConTy unitCon) unitCon

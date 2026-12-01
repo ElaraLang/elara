@@ -5,10 +5,9 @@
 
 module Elara.AST.VarRef where
 
-import Data.Aeson (ToJSON (..))
 import Data.Data (Data)
 
-import Elara.AST.Name (HasName (name), Name, Qualified, ToName (toName))
+import Elara.AST.Name (Name, Qualified, ToName (toName), unqualified)
 import Elara.AST.Region (Located (..))
 import Elara.Data.Pretty (Pretty (pretty))
 import Elara.Data.Unique
@@ -45,7 +44,7 @@ type UnlocatedVarRef n = VarRef' UnlocatedVarRefKind n
 deriving instance (Typeable n, Data n) => Data (UnlocatedVarRef n)
 
 varRefVal :: forall c n. _ => VarRef' c n -> VarRefImpl c n
-varRefVal (Global n) = mapVarRefImpl @c @(Qualified n) @n (view name) n
+varRefVal (Global n) = mapVarRefImpl @c @(Qualified n) @n (view unqualified) n
 varRefVal (Local n) = mapVarRefImpl @c @(Unique n) @n (view uniqueVal) n
 
 withName :: ToName n => VarRef n -> VarRef Name
@@ -61,9 +60,5 @@ deriving instance (Show (VarRefImpl c (Qualified n)), Show (VarRefImpl c (Unique
 deriving instance (Eq (VarRefImpl c (Qualified n)), Eq (VarRefImpl c (Unique n))) => Eq (VarRef' c n)
 
 deriving instance (Ord (VarRefImpl c (Qualified n)), Ord (VarRefImpl c (Unique n))) => Ord (VarRef' c n)
-
-instance (Generic (VarRef' c n), ToJSON (VarRefImpl c (Unique n)), ToJSON (VarRefImpl c (Qualified n))) => ToJSON (VarRef' c n) where
-    toJSON (Global n) = toJSON n
-    toJSON (Local n) = toJSON n
 
 instance (Hashable (VarRefImpl c (Qualified n)), Hashable (VarRefImpl c (Unique n))) => Hashable (VarRef' c n)

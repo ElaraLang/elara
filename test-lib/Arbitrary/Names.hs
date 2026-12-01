@@ -92,9 +92,6 @@ genOpText =
 -- instance Arbitrary name => Arbitrary (Qualified name) where
 --     arbitrary = Qualified <$> arbitrary <*> arbitrary
 
--- instance Arbitrary name => Arbitrary (Unqualified name) where
---     arbitrary = Unqualified <$> arbitrary
-
 -- instance Arbitrary VarName where
 --     arbitrary = frequency [(4, arbitraryNormalVarName), (1, arbitraryOpVarName)]
 
