@@ -18,8 +18,6 @@ import Elara.Data.AtLeast2List (AtLeast2List (AtLeast2List))
 import Normalise (mkExpr, mkPat, mkStatement)
 import Prelude hiding (Op)
 
-import Elara.Data.AtLeast2List qualified as AtLeast2List
-
 smallRecursive :: [Gen a] -> [Gen a]
 smallRecursive = fmap (Gen.scale (round . (* (0.6 :: Double)) . fromIntegral))
 
@@ -39,7 +37,7 @@ genPattern =
             [ Gen.subterm2 genPattern genPattern (\x y -> Normalise.mkPat (PExtension (ConsPattern x y)))
             , Normalise.mkPat . PExtension . ListPattern <$> Gen.list (Range.linear 0 5) genPattern
             , (\c ps -> Normalise.mkPat (PCon c ps))
-                <$> genMaybeQualified genTypeName
+                <$> genMaybeQualified genConName
                 <*> Gen.list (Range.linear 0 5) genPattern
             ]
         )
@@ -63,7 +61,7 @@ genExpr' =
         , EString <$> genLowerAlphaText
         , EChar <$> Gen.unicode
         , EVar NoExtension <$> genMaybeQualified genVarName
-        , ECon NoExtension <$> genMaybeQualified genTypeName
+        , ECon NoExtension <$> genMaybeQualified genConName
         ]
         ( smallRecursive
             [ Gen.subtermM

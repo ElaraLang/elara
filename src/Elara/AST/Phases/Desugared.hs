@@ -6,7 +6,7 @@ import Prettyprinter (Doc, flatAlt, group, hsep, line, (<+>))
 
 import Elara.AST.Extensions
 import Elara.AST.Location
-import Elara.AST.Name (LowerAlphaName, MaybeQualified, Name, OpName, TypeName, VarName)
+import Elara.AST.Name (ConName, LowerAlphaName, MaybeQualified, Name, OpName, TypeName, VarName)
 import Elara.AST.Phase
 import Elara.AST.Pretty
 import Elara.AST.Region (SourceRegion)
@@ -24,7 +24,7 @@ data Desugared
 instance ElaraPhase Desugared where
     -- Occurrences (same as Frontend)
     type ValueOccurrence Desugared loc = LocateNode VarNode loc (MaybeQualified VarName)
-    type ConstructorOccurrence Desugared loc = LocateNode TypeNode loc (MaybeQualified TypeName)
+    type ConstructorOccurrence Desugared loc = LocateNode TypeNode loc (MaybeQualified ConName)
     type TypeOccurrence Desugared loc = LocateNode TypeNode loc (MaybeQualified TypeName)
     type OperatorOccurrence Desugared loc = LocateNode VarNode loc (MaybeQualified OpName)
     type InfixedOccurrence Desugared loc = LocateNode VarNode loc (MaybeQualified Name)
@@ -34,7 +34,7 @@ instance ElaraPhase Desugared where
     type TopValueBinder Desugared loc = LocateNode VarNode loc VarName
     type TopTypeBinder Desugared loc = LocateNode TypeNode loc TypeName
     type TypeVariable Desugared loc = LocateNode TypeNode loc LowerAlphaName
-    type ConstructorBinder Desugared loc = LocateNode TypeNode loc TypeName
+    type ConstructorBinder Desugared loc = LocateNode TypeNode loc ConName
     type LambdaBinder Desugared loc = Pattern loc Desugared -- always single pattern now
 
     -- Metadata

@@ -7,15 +7,15 @@ import Data.List.NonEmpty qualified as NonEmpty
 import Data.Map qualified as Map
 
 import Elara.AST.Instances ()
+import Elara.AST.Module
 import Elara.AST.Name
+import Elara.AST.Phases.Desugared
 import Elara.AST.Region
 import Elara.AST.VarRef
 import Elara.Data.Pretty
 import Elara.Error
 import Elara.Rename.Imports (isImportedBy)
 
-import Elara.AST.Module qualified as NewModule
-import Elara.AST.Phases.Desugared qualified as NewD
 import Elara.Error.Codes qualified as Codes
 
 data RenameError
@@ -43,15 +43,21 @@ data RenameError
         -- | The name that was unknown
         (Located Name)
         -- | The module we're renaming that the unknown name was referenced in
-        (Maybe (NewModule.Module SourceRegion NewD.Desugared))
+        (Maybe (Module SourceRegion Desugared))
         -- | All known names
         (Map name (NonEmpty (VarRef name)))
+    | TypeNameUsedAsConstructor
+        (Located Name)
+        (Maybe (Module SourceRegion Desugared))
+        (VarRef TypeName)
+        [ConName]
     | {- | A variable name is imported by more than one unqualified import and the use site is ambiguous.
       For example, importing both @Data.Map (lookup)@ and @Data.List (lookup)@ and then using @lookup@ unqualified
       -}
       AmbiguousVarName (Located Name) (NonEmpty (VarRef VarName))
     | -- | Same as 'AmbiguousVarName' but for type names
       AmbiguousTypeName (Located Name) (NonEmpty (VarRef TypeName))
+    | AmbiguousConName (Located Name) (NonEmpty (VarRef ConName))
     | -- | The current module couldn't be determined (internal compiler error, should not occur in normal use)
       UnknownCurrentModule
     | {- | A type alias directly or indirectly refers to itself, which is forbidden.
@@ -74,14 +80,17 @@ instance ElaraDiagnostic RenameError where
     diagnosticMessage (NonExistentModuleDeclaration m n) = pretty (n ^. unlocated) <+> "does not exist in module" <+> pretty m
     diagnosticMessage (UnknownTypeVariable n) = "Unknown type variable: " <> pretty n
     diagnosticMessage (UnknownName n _ _) = "Unknown name: " <> pretty n
+    diagnosticMessage (TypeNameUsedAsConstructor n _ _ _) = "Type name used in constructor position:" <+> pretty n
     diagnosticMessage (AmbiguousVarName n _) = "Ambiguous variable name: " <> pretty n
     diagnosticMessage (AmbiguousTypeName n _) = "Ambiguous type name: " <> pretty n
+    diagnosticMessage (AmbiguousConName n _) = "Ambiguous constructor name: " <> pretty n
     diagnosticMessage UnknownCurrentModule = "Could not determine the current module (internal error)"
     diagnosticMessage (RecursiveTypeAlias n _) = "Recursive type alias: " <> pretty n
 
     diagnosticCode (UnknownModule _) = Just Codes.unknownModule
     diagnosticCode (QualifiedInWrongModule _ _) = Just Codes.qualifiedWithWrongModule
     diagnosticCode (NonExistentModuleDeclaration _ _) = Just Codes.nonExistentModuleDeclaration
+    diagnosticCode (TypeNameUsedAsConstructor{}) = Just Codes.typeUsedWhereConstructorExpected
     diagnosticCode (UnknownTypeVariable _) = Just Codes.unknownTypeVariable
     diagnosticCode (UnknownName{}) = Just Codes.unknownName
     diagnosticCode (AmbiguousVarName _ _) = Just Codes.ambiguousName
@@ -111,6 +120,8 @@ instance ElaraDiagnostic RenameError where
         [ ElaraMarker (n ^. sourceRegion) SecondaryMarker "alias defined here"
         , ElaraMarker (usePoint ^. sourceRegion) PrimaryMarker "refers back to itself here"
         ]
+    diagnosticMarkers (TypeNameUsedAsConstructor where' _ _ _) =
+        [ElaraMarker (where' ^. sourceRegion) PrimaryMarker "Type used as constructor here"]
     diagnosticMarkers _ = []
 
     diagnosticNotes (ModuleNameMismatch expected actual) =
@@ -131,6 +142,10 @@ instance ElaraDiagnostic RenameError where
     diagnosticNotes (QualifiedInWrongModule actual _) = [Hint $ "Remove the " <> pretty actual <> " qualifier, or move this definition into module " <> pretty actual]
     diagnosticNotes (NonExistentModuleDeclaration m _) = [Hint $ "Check the spelling, or consult the documentation for " <> pretty m]
     diagnosticNotes (UnknownTypeVariable _) = [Hint "Type variables must be bound in the enclosing type declaration or forall."]
+    diagnosticNotes (TypeNameUsedAsConstructor n m typeName suggestions) =
+        Note ("Expected a constructor, but" <+> pretty n <+> "is a type") : case suggestions of
+            [] -> []
+            suggestions' -> [Hint $ "Replace with a constructor of" <+> pretty typeName <+> "e.g.:" <+> pretty suggestions']
     diagnosticNotes (UnknownName n m names) =
         let namesMap = Map.mapKeys toName names
             allNames = maybe [] toList (fmap toName <<$>> Map.lookup (n ^. unlocated) namesMap)
@@ -179,6 +194,16 @@ instance ElaraDiagnostic RenameError where
         , Hint $ "Try excluding " <> pretty n <> " from the exposing list of all but one of the imports."
         ]
     diagnosticNotes (AmbiguousTypeName n options) =
+        [ Note $
+            vsep
+                [ "The name is ambiguous, and could refer to any of the following:"
+                , listToText (pretty <$> toList options)
+                ]
+        , Hint "Try qualifying the name with the module name."
+        , Hint "Try removing all but one of the imports causing the ambiguity."
+        , Hint $ "Try excluding " <> pretty n <> " from the exposing list of all but one of the imports."
+        ]
+    diagnosticNotes (AmbiguousConName n options) =
         [ Note $
             vsep
                 [ "The name is ambiguous, and could refer to any of the following:"

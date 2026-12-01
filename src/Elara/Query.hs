@@ -24,7 +24,7 @@ import Data.Kind (Type)
 import Effectful
 import H2JVM
 
-import Elara.AST.Name (ModuleName, Name, Qualified, TypeName, VarName)
+import Elara.AST.Name (ConName, ModuleName, Name, Qualified, TypeName, VarName)
 import Elara.AST.Phase (ElaraPhase (..))
 import Elara.AST.Phases.Typed (Typed, TypedExpr)
 import Elara.AST.Region (SourceRegion)
@@ -71,7 +71,7 @@ class (Typeable ast, ElaraPhase ast) => RunPhase (ast :: Type) where
 
     getConstructorDeclaration ::
         (HasCallStack, QueryEffects es, Rock Query :> es) =>
-        Qualified TypeName ->
+        Qualified ConName ->
         Eff es (Maybe (New.Declaration SourceRegion ast))
 
     getDeclarationAnnotations ::
@@ -124,7 +124,7 @@ data Query a where
         Query (New.Declaration SourceRegion ast)
     ConstructorDeclaration ::
         (RunPhase ast, Typeable ast) =>
-        Qualified TypeName ->
+        Qualified ConName ->
         Query (Maybe (New.Declaration SourceRegion ast))
     DeclarationAnnotations ::
         (RunPhase ast, Typeable ast) =>
@@ -156,7 +156,7 @@ data Query a where
         Query (Maybe ([UniqueTyVar], Infer.Type SourceRegion))
     GetCoreModule :: ModuleName -> Query (CoreModule CoreBind)
     GetTyCon :: Qualified Text -> Query (Maybe TyCon)
-    GetDataCon :: Qualified TypeName -> Query (Maybe DataCon)
+    GetDataCon :: Qualified ConName -> Query (Maybe DataCon)
     TypeCheckedDeclaration :: Qualified Name -> Query (New.Declaration SourceRegion Typed)
     -- \* Core To Core
     GetOptimisedCoreModule :: ModuleName -> Query (CoreModule CoreBind)

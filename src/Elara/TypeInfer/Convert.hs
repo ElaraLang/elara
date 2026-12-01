@@ -51,7 +51,6 @@ astTypeToInferTypeWithKind (New.Type loc kind t') = do
     asInferType <- astTypeToInferType' (getLocation loc) t'
     pure (asInferType, kind)
 
--- convertTyVar :: Located (Unique LowerAlphaName) -> Located UniqueTyVar
 convertTyVar :: TaggedLocate TypeNode SourceRegion (Unique LowerAlphaName) -> TaggedLocate TypeNode SourceRegion (Unique (Maybe Text))
 convertTyVar = fmap (fmap (Just . nameText))
 

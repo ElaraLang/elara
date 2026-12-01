@@ -3,7 +3,7 @@
 module Elara.AST.Phases.MidKinded where
 
 import Elara.AST.Location
-import Elara.AST.Name (LowerAlphaName, OpName, Qualified, TypeName, VarName)
+import Elara.AST.Name (ConName, LowerAlphaName, OpName, Qualified, TypeName, VarName)
 import Elara.AST.Phase
 import Elara.AST.Region (SourceRegion)
 import Elara.AST.Types
@@ -14,7 +14,7 @@ data MidKinded
 
 instance ElaraPhase MidKinded where
     type ValueOccurrence MidKinded loc = LocateNode VarNode loc (VarRef VarName)
-    type ConstructorOccurrence MidKinded loc = LocateNode TypeNode loc (Qualified TypeName)
+    type ConstructorOccurrence MidKinded loc = LocateNode TypeNode loc (Qualified ConName)
     type TypeOccurrence MidKinded loc = LocateNode TypeNode loc (Qualified TypeName)
     type OperatorOccurrence MidKinded loc = LocateNode VarNode loc (VarRef OpName)
     type InfixedOccurrence MidKinded loc = VarRef VarName
@@ -23,7 +23,7 @@ instance ElaraPhase MidKinded where
     type TopValueBinder MidKinded loc = LocateNode VarNode loc (Qualified VarName)
     type TopTypeBinder MidKinded loc = LocateNode TypeNode loc (Qualified TypeName)
     type TypeVariable MidKinded loc = LocateNode TypeNode loc (Unique LowerAlphaName)
-    type ConstructorBinder MidKinded loc = LocateNode TypeNode loc (Qualified TypeName)
+    type ConstructorBinder MidKinded loc = LocateNode TypeNode loc (Qualified ConName)
     type LambdaBinder MidKinded loc = TypedLambdaParam (Unique VarName) loc MidKinded
 
     type ExpressionMeta MidKinded loc = Maybe (Type loc MidKinded)

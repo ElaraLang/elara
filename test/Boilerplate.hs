@@ -136,7 +136,7 @@ finaliseEffects ::
 finaliseEffects eff = runEff $ do
     result <- runError @ElaraError $ Eff.runWriter @[ElaraWarning] eff
     case result of
-        Left (callStack, err) -> do
+        Left (_callStack, err) -> do
             pure (diagnosticReports err, Nothing)
         Right (res, warnings) -> do
             let reports = concatMap diagnosticReports warnings
@@ -164,6 +164,7 @@ operatorRenameState =
             { varNames = fromList $ map mkFakeVarP ["+", "-", "*", "/", "|>", "=="]
             , typeNames = fromList []
             , typeVars = fromList []
+            , constructorNames = fromList []
             }
   where
     mkFakeVarP name = (OperatorVarName name, one $ mkFakeVar name)

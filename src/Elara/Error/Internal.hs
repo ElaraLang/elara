@@ -10,7 +10,7 @@ import Elara.Error
 
 data InternalError
     = RequiredDeclNotFound (Qualified Name)
-    | RequiredConstructorNotFound (Located (Qualified TypeName))
+    | RequiredConstructorNotFound (Located (Qualified ConName))
     | DuplicateDeclAfterDesugar ModuleName Name
     | -- | When we parse an annotation at compile time but its arrangement is invalid
       InvalidAnnotationArrangement

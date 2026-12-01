@@ -51,7 +51,7 @@ import Data.Matrix qualified as Mat
 import Data.Text qualified as T
 
 import Elara.AST.Location
-import Elara.AST.Name (NameLike (..), Qualified (..), TypeName (..), VarName)
+import Elara.AST.Name (ConName (..), NameLike (..), Qualified (..), TypeName (..), VarName)
 import Elara.AST.Phases.Typed (TypedPattern)
 import Elara.AST.Region
 import Elara.AST.VarRef (UnlocatedVarRef, VarRef' (..))
@@ -74,7 +74,7 @@ data NPat
     | -- | Literal pattern
       PLit Core.Literal
     | -- | constructor with subpatterns
-      PCon (Qualified TypeName) [NPat]
+      PCon (Qualified ConName) [NPat]
     deriving (Eq, Generic, Show)
 
 instance Pretty NPat
@@ -135,7 +135,7 @@ toNPat (New.Pattern _ _ pat) = go pat
         New.PExtension v -> absurd v
 
 -- | A function that resolves a constructor name to its DataCon.
-type ConResolver m = Qualified TypeName -> m Core.DataCon
+type ConResolver m = Qualified ConName -> m Core.DataCon
 
 -- | A function that generates a fresh local variable given a base name and type.
 type FreshLocal m = T.Text -> Core.Type -> m Core.Var
@@ -235,7 +235,7 @@ compileConstructorCases ::
     -- | The remaining scrutinee variables that correspond to later columns
     [Core.Var] ->
     -- | Map of constructor names to the rows that match them
-    M.Map (Qualified TypeName) [RichRow Core.CoreExpr] ->
+    M.Map (Qualified ConName) [RichRow Core.CoreExpr] ->
     -- | The default rows (wildcards/vars)
     [RichRow Core.CoreExpr] ->
     Eff r Core.CoreExpr
@@ -264,7 +264,7 @@ compileConstructorCases resolveCon fresh s0 restScruts conMap defaults = do
         -- now we can create a fresh local variable for each of the constructor fields
         fieldVars <- forM (zip [0 ..] realArgTys) $ do
             let namePrefix = case conName of
-                    Qualified (TypeName t) _ -> toLower t <> "_field_"
+                    Qualified (ConName t) _ -> toLower t <> "_field_"
             \(i, ty) -> fresh (namePrefix <> show i) ty
 
         -- build the new matrix for this constructor branch
@@ -344,7 +344,7 @@ rebuildMatrix rows =
 partitionRows ::
     -- | Input rows
     [RichRow a] ->
-    ( M.Map (Qualified TypeName) [RichRow a]
+    ( M.Map (Qualified ConName) [RichRow a]
     , -- \^ Constructor cases
       M.Map Core.Literal [RichRow a]
     , -- \^ Literal cases

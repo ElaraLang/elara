@@ -1,0 +1,10 @@
+[error E10019]: Type name used in constructor position: Colour
+     ╭──▶ test/test_resources/golden_inputs/error-rename-type-as-infix.elr@6:12-6:18
+     │
+   6 │ let x = 1 `Colour` 2
+     •            ┬───── 
+     •            ╰╸ Type used as constructor here
+     •
+     │ Note: Expected a constructor, but Colour is a type
+     │ Hint: Replace with a constructor of Main.Colour e.g.: [Red, Green]
+─────╯

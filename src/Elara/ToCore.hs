@@ -14,7 +14,7 @@ import Effectful.State.Static.Local
 import Data.Map qualified as M
 
 import Elara.AST.Location
-import Elara.AST.Name (ModuleName, Name (..), NameLike (..), Qualified (..), TypeName (..), VarName)
+import Elara.AST.Name (ConName, ModuleName, Name (..), NameLike (..), Qualified (..), TypeName (..), VarName)
 import Elara.AST.Phase (LocateNode, NoExtension (..))
 import Elara.AST.Phases.Renamed (TypedLambdaParam (..))
 import Elara.AST.Phases.Typed (Typed, TypedDeclaration, TypedExpr, TypedExpr', TypedPattern)
@@ -47,8 +47,8 @@ import Elara.TypeInfer.Type qualified as Type
 import Rock qualified
 
 data ToCoreError
-    = UnknownConstructor !(Located (Qualified TypeName)) CtorSymbolTable
-    | UnknownPrimConstructor !(Qualified TypeName)
+    = UnknownConstructor !(Located (Qualified ConName)) CtorSymbolTable
+    | UnknownPrimConstructor !(Qualified ConName)
     | UnknownTypeConstructor !(Qualified Text) CtorSymbolTable
     | UnknownLambdaType !(Type.Type SourceRegion)
     | UnsolvedTypeSnuckIn !(Type.Type SourceRegion)
@@ -118,7 +118,7 @@ knownTypeToCon = \case
     KnownWiredIn WiredInOrdering -> orderingCon
     KnownWiredIn WiredInUnit -> unitCon
 
-lookupCtor :: ToCoreC r => LocateNode TypeNode SourceRegion (Qualified TypeName) -> Eff r DataCon
+lookupCtor :: ToCoreC r => LocateNode TypeNode SourceRegion (Qualified ConName) -> Eff r DataCon
 lookupCtor qn = do
     table <- get @CtorSymbolTable
     let plainName = nameText <$> qn ^. unlocated
@@ -132,7 +132,7 @@ registerCtor ctor = modify (\s -> s{dataCons = M.insert (ctor ^. field @"name") 
 registerTyCon :: ToCoreC r => TyCon -> Eff r ()
 registerTyCon ctor@(TyCon name _) = modify (\s -> s{tyCons = M.insert name ctor s.tyCons})
 
-lookupPrimCtor :: ToCoreC r => Qualified TypeName -> Eff r DataCon
+lookupPrimCtor :: ToCoreC r => Qualified ConName -> Eff r DataCon
 lookupPrimCtor qn = do
     table <- get @CtorSymbolTable
     case M.lookup (nameText <$> qn) table.dataCons of
@@ -151,7 +151,7 @@ lookupTyCon qn = debugWithResult ("lookupTyCon: " <> pretty qn) $ do
 
 runGetDataConQuery ::
     (QueryEffects es, Rock.Rock Elara.Query.Query :> es) =>
-    Qualified TypeName -> Eff es (Maybe DataCon)
+    Qualified ConName -> Eff es (Maybe DataCon)
 runGetDataConQuery qn = logDebugWith ("runGetDataConQuery: " <> pretty qn) $ do
     coreModule <- Rock.fetch (Elara.Query.GetCoreModule (qualifier qn))
     let decls = coreModule ^.. field' @"declarations" % each % _As @"CoreType" % field @"typeBody" % _As @"CoreDataDecl" % _2 % each
@@ -389,7 +389,7 @@ stripVarRefLoc (Global (Located _ qn)) = Global qn
 stripVarRefLoc (Local (Located _ un)) = Local un
 
 toCore :: HasCallStack => InnerToCoreC r => TypedExpr -> Eff r CoreExpr
-toCore le@(New.Expr _ t e) = do
+toCore (New.Expr _ t e) = do
     coreType <- typeToCore t
     let resolvePrimOps :: CoreExpr -> CoreExpr
         resolvePrimOps (Core.App fun (Core.Lit (Core.String key)))

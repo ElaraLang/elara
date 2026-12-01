@@ -71,7 +71,7 @@ typeDeclaration :: Located ModuleName -> [Annotation SourceRegion Frontend] -> P
 typeDeclaration modName anns = locatedDecl $ ignoringIndents $ do
     try (token_ TokenType)
 
-    name <- taggedLocated TypeNode conId
+    name <- taggedLocated TypeNode typeId
     typeVars <- many (located varId)
     token_ TokenEquals
     body <- located (try (alias <* notFollowedBy (token_ TokenPipe)) <|> adt)

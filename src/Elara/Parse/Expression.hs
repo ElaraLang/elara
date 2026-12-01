@@ -120,7 +120,7 @@ cons = infixOp consName (\op l r -> EExtension (FrontendBinaryOperator (BinaryOp
     consName = do
         l <- located (token_ TokenDoubleColon)
         let Located loc _ = l
-        let consValue = MaybeQualified (NameType "Cons") (Just Prim.primModuleName)
+        let consValue = MaybeQualified (NameCon "Cons") (Just Prim.primModuleName)
         pure $ InfixedOp loc (tagLocated @VarNode $ consValue `withLocationOf` l)
 
 -- | Parser for function application (treated as an infix operator with no operator)

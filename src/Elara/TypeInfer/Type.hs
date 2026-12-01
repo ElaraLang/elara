@@ -317,7 +317,7 @@ functionMonotypeArgs = \case
     Function _ a b -> a : functionMonotypeArgs b
     _ -> []
 
-type DataCon = Qualified TypeName
+type DataCon = Qualified ConName
 
 newtype Substitution loc
     = Substitution

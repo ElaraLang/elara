@@ -1,0 +1,33 @@
+import Prelude
+import Elara.Prim
+
+type Box = | Box Int
+
+type Pair = | Pair Int Int
+
+def unbox : Box -> Int
+let unbox b = match b with
+    Box n -> n
+
+def first : Pair -> Int
+let first p = match p with
+    Pair a _ -> a
+
+def fstBox : (Box, Int) -> Box
+let fstBox t = match t with
+    (b, _) -> b
+
+#LeftAssociative #Fixity 6
+def (<->) : Int -> Int -> Int
+let (<->) x y = x - y
+
+#RightAssociative #Fixity 6
+def (<~>) : Int -> Int -> Int
+let (<~>) x y = x - y
+
+let main =
+    println (toString (unbox (Box 1)))
+    println (toString (first (2 `Pair` 3)))
+    println (toString (unbox (fstBox (Box 4, 5))))
+    println (toString (10 <-> 5 <-> 2))
+    println (toString (10 <~> 5 <~> 2))

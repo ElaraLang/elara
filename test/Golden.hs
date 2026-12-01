@@ -86,6 +86,12 @@ spec = describe "Golden tests" $ do
         it "IO sequencing with >>" $
             runGolden defaultSettings backend "io-sequencing"
 
+        it "Types and constructors resolve in their own namespaces" $
+            runGolden defaultSettings backend "constructor-namespaces"
+
+        it "Constructors used as infix operators" $
+            runGolden defaultSettings backend "infix-constructors"
+
     -- Golden tests that are supposed to fail, i.e. to test failure
     describe "Error golden tests" $ do
         it "Type mismatch in function argument" $
@@ -175,6 +181,36 @@ spec = describe "Golden tests" $ do
 
             it "Annotation that doesn't exist" $
                 runGoldenError defaultSettings "error-annotation-unknown-name"
+
+            it "A type name used as an annotation" $
+                runGoldenError defaultSettings "error-rename-type-as-annotation"
+
+            it "A type name used as an expression" $
+                runGoldenError defaultSettings "error-rename-type-as-expression"
+
+            it "A type name used as a pattern" $
+                runGoldenError defaultSettings "error-rename-type-as-pattern"
+
+            it "A type name used as an infix operator" $
+                runGoldenError defaultSettings "error-rename-type-as-infix"
+
+            it "A qualified type name used as an expression" $
+                runGoldenError defaultSettings "error-rename-qualified-type-as-expression"
+
+            it "A constructor used as a type" $
+                runGoldenError defaultSettings "error-rename-constructor-as-type"
+
+            it "A qualified constructor used as a type" $
+                runGoldenError defaultSettings "error-rename-qualified-constructor-as-type"
+
+            it "A constructor defined by two types" $
+                runGoldenError defaultSettings "error-rename-ambiguous-constructor"
+
+            it "A type alias used as a constructor has no suggestions" $
+                runGoldenError defaultSettings "error-rename-alias-as-expression"
+
+            it "A constructor that doesn't exist" $
+                runGoldenError defaultSettings "error-rename-unknown-constructor"
 
     describe "Type inference characterisation" $ do
         describe "Generalises where it should" $ do

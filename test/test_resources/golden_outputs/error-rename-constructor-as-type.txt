@@ -1,0 +1,7 @@
+[error E1001]: Unknown name: Red
+     ╭──▶ test/test_resources/golden_inputs/error-rename-constructor-as-type.elr@6:9-6:12
+     │
+   6 │ def x : Red
+     •         ┬──
+     •         ╰╸ referenced here
+─────╯

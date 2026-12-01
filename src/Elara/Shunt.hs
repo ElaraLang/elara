@@ -47,7 +47,7 @@ import Elara.AST.VarRef
 import Elara.ConstExpr
 import Elara.Data.Unique (Unique (Unique))
 import Elara.Error (reportElaraWarning, runErrorAsElaraError)
-import Elara.Prim (associativityAnnotationName, fixityAnnotationName, leftAssociativeAnnotationName, nonAssociativeAnnotationName, rightAssociativeAnnotationName)
+import Elara.Prim (associativityAnnotationName, fixityAnnotationConName, leftAssociativeAnnotationName, nonAssociativeAnnotationName, rightAssociativeAnnotationName)
 import Elara.Query (Query (..), RunPhase (..))
 import Elara.Query.Effects
 import Elara.Rename ()
@@ -121,8 +121,8 @@ runGetOpInfoQuery ::
         DeclaredFixity
 runGetOpInfoQuery declName = do
     annotations <- Rock.fetch $ Elara.Query.DeclarationAnnotations @Renamed declName
-    let fixityAnns = filter (\(Annotation annotName _args) -> annotName ^. unlocated == fixityAnnotationName) annotations
-    let assocAnns = filter (\(Annotation annotName _args) -> annotName ^. unlocated == associativityAnnotationName) annotations
+    let fixityAnns = filter (\(Annotation annotName _args) -> annotName ^. unlocated == fixityAnnotationConName) annotations
+    assocAnns <- Rock.fetch $ Elara.Query.DeclarationAnnotationsOfType @Renamed (declName, associativityAnnotationName)
     fixity <- case fixityAnns of
         [] -> pure Nothing
         [Annotation _ [fixityArg]] ->
@@ -321,13 +321,15 @@ operatorToExpr (InfixedOp opLoc inName) =
             (EVar NoExtension (TaggedLocate (wrap VarNode opLoc) (Global (Located l (Qualified (NormalVarName n) m)))), opLoc)
         Global (Located l (Qualified (NameOp n) m)) ->
             (EVar NoExtension (TaggedLocate (wrap VarNode opLoc) (Global (Located l (Qualified (OperatorVarName n) m)))), opLoc)
-        Global (Located _ (Qualified (NameType n) m)) ->
+        Global (Located _ (Qualified (NameCon n) m)) ->
             (ECon NoExtension (TaggedLocate (wrap TypeNode opLoc) (Qualified n m)), opLoc)
         Local (Located l (Unique (NameValue n) i)) ->
             (EVar NoExtension (TaggedLocate (wrap VarNode opLoc) (Local (Located l (Unique (NormalVarName n) i)))), opLoc)
         Local (Located l (Unique (NameOp n) i)) ->
             (EVar NoExtension (TaggedLocate (wrap VarNode opLoc) (Local (Located l (Unique (OperatorVarName n) i)))), opLoc)
-        Local (Located _ (Unique (NameType _) _)) -> error "Shouldn't have local con names"
+        Local (Located _ (Unique (NameType _) _)) -> error "Shouldn't have local type names"
+        Global (Located _ (Qualified (NameType _) _)) -> error "Shouldn't have global type names"
+        Local (Located _ (Unique (NameCon _) _)) -> error "Shouldn't have local con names"
 
 -- | Get the location of an expression
 exprLoc :: Expr SourceRegion p -> NodeLoc ExprNode SourceRegion

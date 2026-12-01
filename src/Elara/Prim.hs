@@ -28,7 +28,7 @@ module Elara.Prim (
     primitiveTypes,
 
     -- * Fixity Annotations
-    fixityAnnotationName,
+    fixityAnnotationConName,
     associativityAnnotationName,
     leftAssociativeAnnotationName,
     rightAssociativeAnnotationName,
@@ -47,6 +47,7 @@ module Elara.Prim (
     consCtorName,
     tuple2CtorName,
     tupleNCtorName,
+    tupleNTypeName,
     ltCtorName,
     eqCtorName,
     gtCtorName,
@@ -58,7 +59,7 @@ import Data.Data (Data)
 
 import Data.Map.Strict qualified as Map
 
-import Elara.AST.Name (ModuleName (..), Qualified (..), TypeName (..), VarName (..))
+import Elara.AST.Name (ConName (..), ModuleName (..), Qualified (..), TypeName (..), VarName (..))
 import Elara.AST.Region (Located, generatedLocated)
 import Elara.Data.Kind (ElaraKind (..))
 import Elara.Data.Pretty (Pretty (..))
@@ -253,20 +254,20 @@ primitiveTypes :: [TypeName]
 primitiveTypes =
     knownInternalName . knownTypeInfo . KnownOpaque <$> allOpaquePrims
 
-fixityAnnotationName :: Qualified TypeName
-fixityAnnotationName = mkPrimQual (TypeName "Fixity")
+fixityAnnotationConName :: Qualified ConName
+fixityAnnotationConName = mkPrimQual (ConName "Fixity")
 
 associativityAnnotationName :: Qualified TypeName
 associativityAnnotationName = mkPrimQual (TypeName "Associativity")
 
-leftAssociativeAnnotationName :: Qualified TypeName
-leftAssociativeAnnotationName = mkPrimQual (TypeName "LeftAssociative")
+leftAssociativeAnnotationName :: Qualified ConName
+leftAssociativeAnnotationName = mkPrimQual (ConName "LeftAssociative")
 
-rightAssociativeAnnotationName :: Qualified TypeName
-rightAssociativeAnnotationName = mkPrimQual (TypeName "RightAssociative")
+rightAssociativeAnnotationName :: Qualified ConName
+rightAssociativeAnnotationName = mkPrimQual (ConName "RightAssociative")
 
-nonAssociativeAnnotationName :: Qualified TypeName
-nonAssociativeAnnotationName = mkPrimQual (TypeName "NonAssociative")
+nonAssociativeAnnotationName :: Qualified ConName
+nonAssociativeAnnotationName = mkPrimQual (ConName "NonAssociative")
 
 primKindCheckContext :: Map (Qualified TypeName) ElaraKind
 primKindCheckContext =
@@ -296,5 +297,8 @@ gtCtorName = mkPrimQual "GT"
 unitCtorName :: IsString s => Qualified s
 unitCtorName = mkPrimQual "Unit"
 
-tupleNCtorName :: Semigroup s => IsString s => Int -> Qualified s
+tupleNCtorName :: Int -> Qualified ConName
 tupleNCtorName n = mkPrimQual ("Tuple" <> show n)
+
+tupleNTypeName :: Int -> Qualified TypeName
+tupleNTypeName n = mkPrimQual (TypeName ("Tuple" <> show n))
