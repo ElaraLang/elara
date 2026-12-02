@@ -56,7 +56,14 @@
           };
           project = import ./nix/project.nix { inherit pkgs; };
           flake = project.flake { crossPlatforms = p: [ p.wasi32 ]; };
-          profiled = project.appendModule { modules = [ { enableLibraryProfiling = true; } ]; };
+          profiled = project.appendModule {
+            modules = [
+              {
+                enableLibraryProfiling = true;
+                packages.effectful-core.components.library.profilingDetail = "none";
+              }
+            ];
+          };
           exes = p: p.hsPkgs.elara.components.exes;
           inherit (exes project) elara;
           elara-wasm = import ./nix/wasm.nix {
