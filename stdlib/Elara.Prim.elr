@@ -32,27 +32,37 @@ type Associativity =
 type Fixity = | Fixity Int
 
 #LeftAssociative #Fixity 6 
+-- Addition operation
 def (+) : Int -> Int -> Int
 let (+) = elaraPrimitive "+"
 
+#LeftAssociative #Fixity 7
+-- Multiplication operation
 def (*) : Int -> Int -> Int
 let (*) = elaraPrimitive "*"
 
+#LeftAssociative #Fixity 7
+-- Division operation
 def (/) : Int -> Int -> Int
 let (/) = elaraPrimitive "/"
 
+#LeftAssociative #Fixity 7
+-- Modulus operation
 def (%) : Int -> Int -> Int
 let (%) = elaraPrimitive "%"
 
 def negate : Int -> Int
 let negate = elaraPrimitive "negate"
 
+#LeftAssociative #Fixity 6
 def (-) : Int -> Int -> Int
 let (-) x y = x + (negate y)
 
+#NonAssociative #Fixity 4
 def (==) : a -> a -> Bool
 let (==) = elaraPrimitive "=="
 
+#NonAssociative #Fixity 4
 def (!=) : a -> a -> Bool
 let (!=) x y = not (x == y)
 
@@ -67,9 +77,13 @@ let compare x y =
         0 -> EQ
         1 -> GT
 
+#NonAssociative #Fixity 4
 let (<) x y = compare x y == LT
+#NonAssociative #Fixity 4
 let (>) x y = compare x y == GT
+#NonAssociative #Fixity 4
 let (<=) x y = compare x y != GT
+#NonAssociative #Fixity 4
 let (>=) x y = compare x y != LT
 
 
@@ -95,6 +109,7 @@ let getArgs = elaraPrimitive "getArgs"
 def pure : a -> IO a
 let pure = elaraPrimitive "pure"
 
+#LeftAssociative #Fixity 1
 def (>>=) : IO a -> (a -> IO b) -> IO b
 let (>>=) = elaraPrimitive ">>="
 
