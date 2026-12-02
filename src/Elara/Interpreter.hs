@@ -18,6 +18,7 @@ import Elara.Core.Generic (Bind (..))
 import Elara.Core.Module
 import Elara.Data.Pretty
 import Elara.Data.Unique
+import Elara.Data.Unique.Map (UniqueMap)
 import Elara.Error (ElaraDiagnostic (..), ElaraError (..), runErrorAsElaraError)
 import Elara.Logging (StructuredDebug, logDebug, logDebugWith)
 import Elara.Prim.Core
@@ -29,6 +30,7 @@ import Prelude hiding (force)
 
 import Elara.Core qualified as Core
 import Elara.Data.Pretty.Styles qualified as Style
+import Elara.Data.Unique.Map qualified as UniqueMap
 import Elara.Prim qualified as Prim
 import Elara.Query qualified
 import Rock qualified
@@ -72,7 +74,7 @@ type InterpreterEffects =
 
 data ElaraState = ElaraState
     { globalBindings :: Map (Qualified Text) Value
-    , localBindings :: Map (Unique Text) Value
+    , localBindings :: UniqueMap Text Value
     , loadedModules :: Set ModuleName
     , stateSource :: StateSource
     }
@@ -124,12 +126,12 @@ data Value
     | -- | Data constructor invocation
       Ctor DataCon [Value]
     | Closure
-        { env :: Map (Unique Text) Value -- Captured environment, locals only
+        { env :: UniqueMap Text Value -- Captured environment, locals only
         , param :: Unique Text -- Parameter name
         , body :: CoreExpr -- Function body
         }
     | RecClosure
-        { recEnv :: Map (Unique Text) Value -- Captured environment, locals only
+        { recEnv :: UniqueMap Text Value -- Captured environment, locals only
         , name :: UnlocatedVarRef Text -- This function's name
         , param :: Unique Text -- Parameter
         , body :: CoreExpr
@@ -228,7 +230,7 @@ scopedOverLocals eff = do
 lookupVar :: Interpreter r => UnlocatedVarRef Text -> Eff r Value
 lookupVar (Local v) = do
     s <- get
-    case Map.lookup v (localBindings s) of
+    case UniqueMap.lookup v (localBindings s) of
         Just val -> pure val
         Nothing -> throwError_ (UnboundVariable (Local v) s)
 lookupVar (Global v) = logDebugWith ("lookupVar: " <> pretty v) $ do
@@ -283,7 +285,7 @@ interpretExpr (App f a) = do
 interpretExpr (Match e of' alts) = do
     e' <- interpretExpr e >>= force
     logDebug $ "forced match scrutinee to" <+> pretty e'
-    whenJust of' $ \(Id (Local v) _ _) -> modify (\s -> s{localBindings = Map.insert v e' (localBindings s)})
+    whenJust of' $ \(Id (Local v) _ _) -> modify (\s -> s{localBindings = UniqueMap.insert v e' (localBindings s)})
 
     let go :: [Core.Alt Var] -> Eff r Value
         go [] = throwError_ $ NonExhaustiveMatch e' alts
@@ -291,7 +293,7 @@ interpretExpr (Match e of' alts) = do
             case e' of
                 Ctor c' args | c == c' -> do
                     let vs' = (\(Id (Local i) _ _) -> i) <$> vs
-                    modify (\s -> s{localBindings = foldr (uncurry Map.insert) (localBindings s) (zip vs' args)})
+                    modify (\s -> s{localBindings = foldr (uncurry UniqueMap.insert) (localBindings s) (zip vs' args)})
                     interpretExpr branchBody
                 _ -> go rest
         go ((LitAlt l, _, branchBody) : rest) = do
@@ -310,7 +312,7 @@ apply :: Interpreter r => Value -> Value -> Eff r Value
 apply f' a' = case f' of
     rec@(RecClosure env n p e) -> do
         -- add the argument to the env
-        let env'' = Map.insert p a' env
+        let env'' = UniqueMap.insert p a' env
 
         scopedOverLocals $ do
             modify
@@ -318,7 +320,7 @@ apply f' a' = case f' of
                     case n of
                         Local n' ->
                             s
-                                { localBindings = Map.insert n' rec (env'' <> localBindings s) -- add itself to the env
+                                { localBindings = UniqueMap.insert n' rec (UniqueMap.union env'' (localBindings s)) -- add itself to the env
                                 , stateSource = FromClosure
                                 }
                         Global n' ->
@@ -331,7 +333,7 @@ apply f' a' = case f' of
 
             interpretExpr e
     Closure env p e -> do
-        let env' = Map.insert p a' env
+        let env' = UniqueMap.insert p a' env
         scopedOverLocals $ do
             modify (\s -> s{localBindings = env', stateSource = FromClosure})
             interpretExpr e
@@ -446,7 +448,7 @@ interpretBinding (NonRecursive (Id v _ _, e)) = logDebugWith ("interpretBinding:
     val <- interpretExpr e
     case v of
         Global qn -> modify (\s -> s{globalBindings = Map.insert qn val (globalBindings s)})
-        Local localV -> modify (\s -> s{localBindings = Map.insert localV val (localBindings s)})
+        Local localV -> modify (\s -> s{localBindings = UniqueMap.insert localV val (localBindings s)})
 interpretBinding (NonRecursive (TyVar _, _)) = error "Cannot bind a type variable"
 -- Tie-the-knot letrec with thunks for non-functions, RecClosure for functions
 interpretBinding (Recursive bs) = logDebugWith ("interpretBinding Rec: " <> pretty (fst <$> bs)) $ do
@@ -462,13 +464,13 @@ interpretBinding (Recursive bs) = logDebugWith ("interpretBinding Rec: " <> pret
 
     -- Placeholders for all bindings
     placeholdersLocal <-
-        Map.fromList
+        UniqueMap.fromList
             <$> forM
                 localBs
                 ( \(v, rhs) -> case v of
                     u ->
                         case rhs of
-                            Lam (Id (Local p) _ _) body -> pure (u, RecClosure Map.empty (Local u) p body)
+                            Lam (Id (Local p) _ _) body -> pure (u, RecClosure UniqueMap.empty (Local u) p body)
                             _ -> do th <- mkThunk (interpretExpr rhs); pure (u, th)
                 )
     placeholdersGlobal <-
@@ -478,25 +480,25 @@ interpretBinding (Recursive bs) = logDebugWith ("interpretBinding Rec: " <> pret
                 ( \(v, rhs) -> case v of
                     q ->
                         case rhs of
-                            Lam (Id (Local p) _ _) body -> pure (q, RecClosure Map.empty (Global q) p body)
+                            Lam (Id (Local p) _ _) body -> pure (q, RecClosure UniqueMap.empty (Global q) p body)
                             _ -> do th <- mkThunk (interpretExpr rhs); pure (q, th)
                 )
 
     -- Final env captured by recursive functions (locals only)
-    let finalLocalEnv = Map.union placeholdersLocal curLocals
+    let finalLocalEnv = UniqueMap.union placeholdersLocal curLocals
 
     -- Update RecClosures to capture finalLocalEnv
     let upd = \case
             RecClosure _ n p b -> RecClosure finalLocalEnv n p b
             v -> v
-    let updatedLocals = Map.map upd placeholdersLocal
+    let updatedLocals = fmap upd placeholdersLocal
         updatedGlobals = Map.map upd placeholdersGlobal
 
     -- Install all placeholders (functions and thunks) so RHS can refer mutually
     modify
         ( \s ->
             s
-                { localBindings = Map.union updatedLocals (localBindings s)
+                { localBindings = UniqueMap.union updatedLocals (localBindings s)
                 , globalBindings = Map.union updatedGlobals (globalBindings s)
                 }
         )
@@ -544,5 +546,5 @@ run = do
         _ -> throwError_ $ NoMainFound s
 
 runInterpreter eff = do
-    let s = ElaraState{localBindings = Map.empty, globalBindings = Map.empty, loadedModules = Set.empty, stateSource = FromGlobal}
+    let s = ElaraState{localBindings = UniqueMap.empty, globalBindings = Map.empty, loadedModules = Set.empty, stateSource = FromGlobal}
     inject (runErrorAsElaraError @InterpreterError $ evalState s eff)

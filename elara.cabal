@@ -87,6 +87,7 @@ library
       Elara.Data.Pretty.Styles
       Elara.Data.Unique
       Elara.Data.Unique.Effect
+      Elara.Data.Unique.Map
       Elara.Data.Unwrap
       Elara.Desugar
       Elara.Desugar.Common
