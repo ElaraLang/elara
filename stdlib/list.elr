@@ -2,22 +2,50 @@ module List
 import Elara.Prim
 import Tuple
 import String
+import Option hiding (map)
 
+-- Infix version of `append`
 def (<>) : List a -> List a -> List a
 let (<>) = append
 
+-- Append two lists
 def append : List a -> List a -> List a
-let append l1 l2 =
-    match l1 with
-        Nil -> l2
-        Cons x xs -> Cons x (append xs l2)
+let append l1 l2 = revAppend (reverse l1) l2
 
+-- Apply a function to all elements of the lsit
 def map : (a -> b) -> List a -> List b
-let map f list =
-    match list with
-        Nil -> Nil
-        Cons x xs -> Cons (f x) (map f xs)        
+let map f list = reverse (foldl (\acc x -> Cons (f x) acc) Nil list)
 
+-- Remove all elements for which the given predicate returns `False` from a list
+def filter : (a -> Bool) -> List a -> List a
+let filter f list = reverse (foldl (\acc x -> if f x then Cons x acc else acc) Nil list)
+
+-- Count how many elements in a list satisfy the given predicate
+def count : (a -> Bool) -> List a -> Int
+let count f l = foldl (\n x -> if f x then n + 1 else n) 0 l
+
+-- Count the exact number of occurrences of a given element within a list (compared with `==`)
+def countOf : a -> List a -> Int
+let countOf a list = count (\x -> x == a) list
+
+
+-- A right associative fold
+def foldr : (a -> b -> b) -> b -> List a -> b
+let foldr f init list = foldl (\acc x -> f x acc) init (reverse list)
+
+-- A left associative fold
+def foldl : (b -> a -> b) -> b -> List a -> b
+let foldl f acc list =
+    match list with
+        [] -> acc
+        Cons x xs -> foldl f (f acc x) xs
+
+-- Compute the length of a list
+def length : List a -> Int
+let length list = foldl (\n _ -> n + 1) 0 list
+
+
+-- Zip two lists
 def zip : List a -> List b -> List (Tuple2 a b)
 let zip l1 l2 =
     match (l1, l2) with
@@ -25,6 +53,7 @@ let zip l1 l2 =
         (_, Nil) -> Nil
         (Cons x xs, Cons y ys) -> Cons (x, y) (zip xs ys)
 
+-- Produce a string representation of a list, based on calling `toString` on all of its elements
 def listToString : List a -> String
 let listToString l =
     let listToStringGo l_ =
@@ -36,16 +65,17 @@ let listToString l =
             Nil -> "[]"
             Cons x xs -> "[" ++ listToStringGo (Cons x xs) ++ "]"
 
-
+-- Reverse a list
 def reverse : List a -> List a
-let reverse l =
-    let reverseGo acc l_ =
-        match l_ with
-            Nil -> acc
-            Cons x xs -> reverseGo (Cons x acc) xs
-    reverseGo Nil l
+let reverse l = revAppend l Nil
+
+-- Compute (reverse front) <> rest
+def revAppend : List a -> List a -> List a
+let revAppend front rest = foldl (\acc x -> Cons x acc) rest front
 
 
+-- Insert a given element in between every entry of a list
+-- This function will probably be renamed at some point
 def intersperse : a -> List a -> List a
 let intersperse sep l =
     let intersperseGo l_ =
@@ -55,6 +85,8 @@ let intersperse sep l =
             Cons x xs -> Cons x (Cons sep (intersperseGo xs))
     intersperseGo l
 
+-- Like `intersperse`, but allows inserting _multiple_ elements in between every entry
+-- This function will probably be renamed at some point
 def intercalate : List a -> List (List a) -> List a
 let intercalate sep lists =
     let intercalateGo acc lists_ =
@@ -64,10 +96,120 @@ let intercalate sep lists =
             Cons x xs -> intercalateGo (append sep (append x acc)) xs
     intercalateGo Nil lists
 
+-- Flatten a list of lists into a single list
 def flatten : List (List a) -> List a
-let flatten lists =
-    let flattenGo acc lists_ =
-        match lists_ with
+let flatten lists = reverse (foldl (\acc xs -> revAppend xs acc) Nil lists)
+
+-- The first `n` elements of a list, or the whole list if `length list < n`
+def take : Int -> List a -> List a
+let take n list =
+    let takeGo k acc l =
+        if k <= 0 then reverse acc
+        else match l with
             Nil -> reverse acc
-            Cons x xs -> flattenGo (append x acc) xs
-    flattenGo Nil lists
+            Cons x xs -> takeGo (k - 1) (Cons x acc) xs
+    takeGo n Nil list
+
+-- Drop the first `n` elements from a list
+def drop : Int -> List a -> List a
+let drop n list =
+    if n <= 0 then list
+    else match list with
+        Nil -> Nil
+        Cons _ xs -> drop (n - 1) xs
+
+-- Return the last element of a list, or `None` if the list is empty
+def last : List a -> Option a
+let last list = foldl (\_ x -> Some x) None list
+
+-- Test whether a list contains an element
+def elem : a -> List a -> Bool
+let elem target list =
+    match list with
+        Nil -> False
+        Cons x xs -> if x == target then True else elem target xs
+
+-- Remove the first occurrence of a value, if present
+def delete : a -> List a -> List a
+let delete target list =
+    let deleteGo acc l =
+        match l with
+            Nil -> reverse acc
+            Cons x xs -> if x == target then revAppend acc xs else deleteGo (Cons x acc) xs
+    deleteGo Nil list
+
+-- Remove repeated elements, keeping the first occurrence of each
+def unique : List a -> List a
+let unique list =
+    let keep seen x = if elem x seen then seen else Cons x seen
+    reverse (foldl keep Nil list)
+
+-- Compute the smallest element of a list based on a comparison function, or `None` if the list is empty
+-- In the case of duplicates, we pick the first (which shouldn't make any difference so long as your `cmp` function is well defined!)
+def minimumBy : (a -> a -> Ordering) -> List a -> Option a
+let minimumBy cmp list =
+    let pick best x =
+        match best with
+            None -> Some x
+            Some b ->
+                match cmp x b with
+                    LT -> Some x
+                    _ -> best
+    foldl pick None list
+
+-- Compute the largest element of a list based on a comparison function, or `None` if the list is empty
+def maximumBy : (a -> a -> Ordering) -> List a -> Option a
+let maximumBy cmp list =
+    let pick best x =
+        match best with
+            None -> Some x
+            Some b ->
+                match cmp x b with
+                    GT -> Some x
+                    _ -> best
+    foldl pick None list
+
+-- The minimum element of a list if present, computed by `compare`
+def minimum : List a -> Option a
+let minimum list = minimumBy compare list
+
+-- The maximum element of a list if present, computed by `compare`
+def maximum : List a -> Option a
+let maximum list = maximumBy compare list
+
+-- Stable merge sort based on some given comparison function
+def sortBy : (a -> a -> Ordering) -> List a -> List a
+let sortBy cmp list =
+
+    let merge acc xs ys =
+        match (xs, ys) with
+            (Nil, _) -> revAppend acc ys
+            (_, Nil) -> revAppend acc xs
+            (Cons x xs_, Cons y ys_) ->
+                match cmp x y with
+                    GT -> merge (Cons y acc) xs ys_
+                    _ -> merge (Cons x acc) xs_ ys
+
+    let split n front rest =
+        if n <= 0 then (reverse front, rest)
+        else match rest with
+            Nil -> (reverse front, Nil)
+            Cons x xs -> split (n - 1) (Cons x front) xs
+
+    let sortGo l =
+        match l with
+            Nil -> Nil
+            Cons _ Nil -> l
+            _ ->
+                match split (length l / 2) Nil l with
+                    (left, right) -> merge Nil (sortGo left) (sortGo right)
+
+    sortGo list
+
+def sort : List a -> List a
+let sort list = sortBy compare list
+
+-- Sort by a key, computing the key once per element
+def sortOn : (a -> b) -> List a -> List a
+let sortOn f list =
+    map snd (sortBy (\p q -> compare (fst p) (fst q)) (map (\x -> (f x, x)) list))

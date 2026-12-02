@@ -1,5 +1,8 @@
 module String
 import Elara.Prim
+import Char
+import Option
+import List
 
 #Fixity 5
 #RightAssociative
@@ -32,3 +35,62 @@ let join sep strings =
             Cons x Nil -> acc ++ x
             Cons x xs -> joinGo (acc ++ x ++ sep) xs
     joinGo "" strings
+
+def stringReverse : String -> String
+let stringReverse s =
+    let reverseGo acc rest =
+        if stringIsEmpty rest then acc
+        else reverseGo (stringCons (stringHead rest) acc) (stringTail rest)
+    reverseGo "" s
+
+-- Split a string on '\n', e.g. `"hello\nworld"` -> `["hello", "world"]
+-- Trailing newlines do not produce an empty last line, i.e. `"a\nb\n" becomes ["a", "b"]
+def lines : String -> List String
+let lines = splitWhen (\c -> c == '\n')
+
+def unlines : List String -> String
+let unlines ls =
+    match ls with
+        Nil -> ""
+        Cons x xs -> x ++ "\n" ++ unlines xs
+
+-- Split a string on sequences of whitespace, ignoring leading and trailing whitespace
+def words : String -> List String
+let words = splitWhen Char.isSpace
+
+-- Split a string into a list of substrings, with a given function to determine what to split on
+-- This splits on continuous runs such that the function returns `True` for all of them
+def splitWhen : (Char -> Bool) -> String -> List String
+let splitWhen cond s =
+    let splitWhenGo done part rest = 
+        if stringIsEmpty rest then
+            if stringIsEmpty part then reverse done
+            else reverse (Cons (stringReverse part) done)
+        else
+            let c = stringHead rest
+            if cond c then
+                if stringIsEmpty part then splitWhenGo done "" (stringTail rest)
+                else splitWhenGo (Cons (stringReverse part) done) "" (stringTail rest)
+            else splitWhenGo done (stringCons c part) (stringTail rest)
+        
+    splitWhenGo [] "" s
+
+
+-- Parse a simple integer string, e.g. "123" or "-4", or return `None` in the case of an unrecognised character
+def parseInt : String -> Option Int
+let parseInt str =
+    let digitsGo acc rest =
+        if stringIsEmpty rest then Some acc
+        else
+            let c = stringHead rest
+            if Char.isDigit c then digitsGo (acc * 10 + Char.toInt c) (stringTail rest)
+            else None
+
+    let unsigned s = if stringIsEmpty s then None else digitsGo 0 s
+
+    if stringIsEmpty str then None
+    else if stringHead str == '-' then
+        match unsigned (stringTail str) with
+            None -> None
+            Some n -> Some (negate n)
+    else unsigned str

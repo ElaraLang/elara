@@ -3,16 +3,6 @@ import Elara.Prim
 import List
 import String
 
-def filter : (a -> Bool) -> List a -> List a
-let filter p list =
-    match list with
-        Nil -> Nil
-        Cons x xs ->
-            if p x then
-                Cons x (filter p xs)
-            else
-                filter p xs
-
 let main =
     let numbers = [1, 2, 3, 4, 5]
     let squared = map (\x -> x * x) numbers
