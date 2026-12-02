@@ -225,7 +225,7 @@ lookupVar (Global v) = logDebugWith ("lookupVar: " <> pretty v) $ do
         Just val -> pure val
         Nothing -> case v of
             qn -> do
-                mod <- Rock.fetch (Elara.Query.GetFinalisedCoreModule (qualifier qn))
+                mod <- Rock.fetch (Elara.Query.GetCoreModule (qualifier qn))
                 loadModule mod
                 newS <- get
                 logDebug $ "After loading " <+> pretty (qualifier qn) <+> ", bindings: " <+> pretty (globalBindings newS)
@@ -476,7 +476,7 @@ run = inject runMain
 
 runMain :: Eff InterpreterEffects ()
 runMain = do
-    mainModule <- Rock.fetch (Elara.Query.GetFinalisedCoreModule (ModuleName ("Main" :| [])))
+    mainModule <- Rock.fetch (Elara.Query.GetCoreModule (ModuleName ("Main" :| [])))
     loadModule mainModule
     logDebug "Starting execution from Main.main"
     s <- get
