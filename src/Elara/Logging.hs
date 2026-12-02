@@ -325,6 +325,7 @@ debugWithResult msg act = withFrozenCallStack $ logDebugWith msg $ do
     res <- act
     logDebug ("Result: " <> pretty res)
     pure res
+{-# INLINE debugWithResult #-}
 
 -- | Log a message at 'Debug' level
 logDebug :: HasCallStack => StructuredDebug :> r => Doc Ann -> Eff r ()
@@ -361,6 +362,7 @@ logErrorNS ns msg = withFrozenCallStack $ logAt callStack Error ns msg
 -- | Execute an action with a debug log message showing entry/exit
 logDebugWith :: HasCallStack => StructuredDebug :> r => Doc Ann -> Eff r a -> Eff r a
 logDebugWith msg act = withFrozenCallStack $ scopedAt callStack Debug [] msg act
+{-# INLINE logDebugWith #-}
 
 -- | Execute an action with an info log message showing entry/exit
 logInfoWith :: HasCallStack => StructuredDebug :> r => Doc Ann -> Eff r a -> Eff r a
