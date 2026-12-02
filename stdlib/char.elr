@@ -17,3 +17,12 @@ let toInt c = match c with
     '8' -> 8
     '9' -> 9
     _   -> error "Character is not a digit"
+
+def isSpace : Char -> Bool
+let isSpace c = 
+    match c with
+        ' ' -> True
+        '\n' -> True
+        '\t' -> True
+        '\r' -> True
+        _ -> False
