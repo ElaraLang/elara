@@ -5,6 +5,35 @@ All notable changes to this project will be documented in this file.
 Note that while Elara follows SemVer where possible, most of the source code is not considered public API with regards to breaking changes.
 As such, breaking changes may occur between minor versions until a stable release of the language.
 
+## [0.3.0](https://github.com/ElaraLang/elara/compare/v0.2.0...v0.3.0) (2026-12-02)
+
+
+### Features
+
+* **stdlib:** add `Char.isSpace` ([5522f2d](https://github.com/ElaraLang/elara/commit/5522f2d46e7d23bc47e7d858f3d52560bc94a00b))
+* **stdlib:** add `Option.??` and `Option.map` ([41e8be8](https://github.com/ElaraLang/elara/commit/41e8be861c48d0453807ae6455ebb04e8bf60246))
+* **stdlib:** greatly expand the stdlib's list and string functions ([332e61a](https://github.com/ElaraLang/elara/commit/332e61a2a61e1d76b90c3be99ab6108383de3a5d))
+* use 64-bit integers everywhere ([b86f91a](https://github.com/ElaraLang/elara/commit/b86f91a67e4d6aa709abc00f9d143cbbd53a5266))
+
+
+### Bug Fixes
+
+* **jvm:** nonexhaustive pattern match ([aeb91c5](https://github.com/ElaraLang/elara/commit/aeb91c56008ecf00beaee546ace4f7ef455e6835))
+* **pretty:** add `Pretty RealSourceRegion` instance ([5664fe3](https://github.com/ElaraLang/elara/commit/5664fe3936170c7555e9eb96c639d1ff3525eb36))
+* **stdlib:** add missing associativity & fixity annotations to standard operators ([24b8628](https://github.com/ElaraLang/elara/commit/24b862801866729d476cd2ef5ea3f5204db0c1df))
+
+
+### Performance Improvements
+
+* **interpreter:** match constructors by name ([c5b5357](https://github.com/ElaraLang/elara/commit/c5b535769edb51ee7db81dbf004ca61328224164))
+* **interpreter:** pass the local environment as an implicit parameter ([fe7710f](https://github.com/ElaraLang/elara/commit/fe7710f677f3dbbcd6acbdb41dc97923e32b6b84))
+* **interpreter:** run interpreter on pre-ANF core rather than post-ANF ([5f9163c](https://github.com/ElaraLang/elara/commit/5f9163c4ce4b75baed74cb5fa1c96c75e31d3c9d))
+* **interpreter:** use a static effect stack ([ddd4d00](https://github.com/ElaraLang/elara/commit/ddd4d00a03f8643676975d827940a957cd15e034))
+* **interpreter:** use more efficient `Map` representation for storing values of local variables ([b4f6e43](https://github.com/ElaraLang/elara/commit/b4f6e436c0fb39391d0b82145682392e1abd59c6))
+* **logging:** inline a debug function ([f80b9d3](https://github.com/ElaraLang/elara/commit/f80b9d36112276b7eec3dbc663c8b0abef4b4433))
+* **logging:** Use a static representation of `StructuredDebug` to reduce runtime cost of disabled log level calls ([22569d9](https://github.com/ElaraLang/elara/commit/22569d93d8a0c25cbea7c52b8a0c136c3cebb3e4))
+* update RTS options to improve performance ([5c7eb57](https://github.com/ElaraLang/elara/commit/5c7eb5755e62f04c9ff6ec14ae146fa0ff8a2a17))
+
 ## [0.2.0](https://github.com/ElaraLang/elara/compare/v0.1.0...v0.2.0) (2026-12-01)
 
 
