@@ -276,7 +276,8 @@ interpretExpr (Match e of' alts) = do
         go [] = throwError_ $ NonExhaustiveMatch e' alts
         go ((DataAlt c, vs, branchBody) : rest) = do
             case e' of
-                Ctor c' args | c == c' -> do
+                Ctor c' args | c.name == c'.name -> do
+                    -- perf: comparing by constructor names is sufficient, doing c == c' compares types too
                     let vs' = (\(Id (Local i) _ _) -> i) <$> vs
                     let ?env = foldr (uncurry UniqueMap.insert) ?env (zip vs' args)
                     interpretExpr branchBody
