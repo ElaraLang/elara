@@ -73,6 +73,7 @@ pkgs.haskell-nix.cabalProject' (
         jdk
         just
         just-lsp
+        hyperfine
         convco
         nixfmt
         wasmtime

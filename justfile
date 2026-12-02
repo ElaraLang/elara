@@ -31,7 +31,24 @@ run file target='interp':
 # Run a profiled interpreter run of a given Elara file, writing to `elara.prof`
 # Must be run inside `nix develop .#profiling`
 profile file *args:
-    cabal run --builddir=dist-profile --enable-profiling --profiling-detail=late {{ ghc_flags }} elara -- run {{ file }} {{ args }} +RTS -p -RTS
+    cabal run --builddir=dist-profile --enable-profiling --profiling-detail=late {{ ghc_flags }} elara -- run {{ file }} {{ args }} +RTS -P -RTS
+
+# Compile an optimised binary and save it as a baseline binary with the given name
+bench-save name:
+    cabal build {{ ghc_flags }} exe:elara
+    mkdir -p dist-bench
+    cp "$(cabal list-bin {{ ghc_flags }} exe:elara)" dist-bench/{{ name }}
+
+# Time the current build against every saved baseline binary with hyperfine
+bench file *args:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cabal build {{ ghc_flags }} exe:elara
+    cmds=(-n current "$(cabal list-bin {{ ghc_flags }} exe:elara) run {{ file }}")
+    for bin in dist-bench/*; do
+        if [[ -x $bin ]]; then cmds+=(-n "${bin##*/}" "$bin run {{ file }}"); fi
+    done
+    hyperfine {{ args }} "${cmds[@]}"
 
 # Move to the newest haskell.nix and the newest Hackage snapshot it knows about
 bump-index-state:
