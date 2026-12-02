@@ -201,8 +201,8 @@ boolValue :: Bool -> Value
 boolValue True = Ctor trueCtor []
 boolValue False = Ctor falseCtor []
 
--- Force a value once (for thunks); detects recursive value loops
-force :: Interpreter r => Value -> Eff r Value
+-- Force a value once (for thunks), detecting recursive value loops
+force :: Value -> Eff InterpreterEffects Value
 force (Thunk ref act) = do
     st <- liftIO (readIORef ref)
     case st of
@@ -210,24 +210,24 @@ force (Thunk ref act) = do
         Evaluating -> throwError_ $ CodeThrewError (String "Recursive value detected")
         Unevaluated -> do
             liftIO (writeIORef ref Evaluating)
-            v <- inject act
+            v <- act
             liftIO (writeIORef ref (Evaluated v))
             pure v
 force v = pure v
 
-mkThunk :: Interpreter r => Eff InterpreterEffects Value -> Eff r Value
+mkThunk :: Eff InterpreterEffects Value -> Eff InterpreterEffects Value
 mkThunk act = do
     r <- liftIO (newIORef Unevaluated)
     pure (Thunk r act)
 
-scopedOverLocals :: Interpreter r => Eff r a -> Eff r a
+scopedOverLocals :: Eff InterpreterEffects a -> Eff InterpreterEffects a
 scopedOverLocals eff = do
     oldLocals <- gets localBindings
     r <- eff
     modify (\s -> s{localBindings = oldLocals})
     pure r
 
-lookupVar :: Interpreter r => UnlocatedVarRef Text -> Eff r Value
+lookupVar :: UnlocatedVarRef Text -> Eff InterpreterEffects Value
 lookupVar (Local v) = do
     s <- get
     case UniqueMap.lookup v (localBindings s) of
@@ -247,7 +247,7 @@ lookupVar (Global v) = logDebugWith ("lookupVar: " <> pretty v) $ do
                     Just val -> pure val
                     Nothing -> throwError_ (UnboundVariable (Global v) newS)
 
-evalPrim :: Interpreter r => Prim.PrimOp -> Eff r Value
+evalPrim :: Prim.PrimOp -> Eff InterpreterEffects Value
 evalPrim Prim.PrimGetArgs = do
     -- has to be handled specially because it has 0 args
     nilCon <-
@@ -264,7 +264,7 @@ evalPrim Prim.PrimGetArgs = do
         pure $ toValueList args
 evalPrim op = pure $ VPrimOp op
 
-interpretExpr :: forall r. Interpreter r => CoreExpr -> Eff r Value
+interpretExpr :: CoreExpr -> Eff InterpreterEffects Value
 interpretExpr (Lit (Core.Int i)) = pure $ Int i
 interpretExpr (Lit (Core.String s)) = pure $ String s
 interpretExpr (Lit (Core.Char c)) = pure $ Char c
@@ -287,7 +287,7 @@ interpretExpr (Match e of' alts) = do
     logDebug $ "forced match scrutinee to" <+> pretty e'
     whenJust of' $ \(Id (Local v) _ _) -> modify (\s -> s{localBindings = UniqueMap.insert v e' (localBindings s)})
 
-    let go :: [Core.Alt Var] -> Eff r Value
+    let go :: [Core.Alt Var] -> Eff InterpreterEffects Value
         go [] = throwError_ $ NonExhaustiveMatch e' alts
         go ((DataAlt c, vs, branchBody) : rest) = do
             case e' of
@@ -308,7 +308,7 @@ interpretExpr (Match e of' alts) = do
 interpretExpr (TyApp e _) = interpretExpr e -- lol
 interpretExpr other = throwError_ $ UnhandledExpr other
 
-apply :: Interpreter r => Value -> Value -> Eff r Value
+apply :: Value -> Value -> Eff InterpreterEffects Value
 apply f' a' = case f' of
     rec@(RecClosure env n p e) -> do
         -- add the argument to the env
@@ -443,7 +443,7 @@ apply f' a' = case f' of
         apply forced a'
     other -> throwError_ $ NotAFunction other
 
-interpretBinding :: Interpreter r => CoreBind -> Eff r ()
+interpretBinding :: CoreBind -> Eff InterpreterEffects ()
 interpretBinding (NonRecursive (Id v _ _, e)) = logDebugWith ("interpretBinding: " <> pretty v) $ do
     val <- interpretExpr e
     case v of
@@ -504,7 +504,7 @@ interpretBinding (Recursive bs) = logDebugWith ("interpretBinding Rec: " <> pret
         )
 
 -- | Load a module into the interpreter
-loadModule :: Interpreter r => CoreModule CoreBind -> Eff r ()
+loadModule :: CoreModule CoreBind -> Eff InterpreterEffects ()
 loadModule (CoreModule name decls) = logDebugWith ("loadModule:" <+> pretty name) $ do
     loaded <- gets loadedModules
     if Set.member name loaded
@@ -521,18 +521,21 @@ loadModule (CoreModule name decls) = logDebugWith ("loadModule:" <+> pretty name
             newEnv <- gets globalBindings
             logDebug $ "Loaded module" <+> pretty name <+> "with bindings" <+> pretty (Map.difference newEnv oldBindings)
 
-loadTypeDecl :: Interpreter r => CoreTypeDecl -> Eff r ()
+loadTypeDecl :: CoreTypeDecl -> Eff InterpreterEffects ()
 loadTypeDecl (CoreTypeDecl _ _ _ (CoreDataDecl _ cons)) = for_ cons $ \con@(DataCon name _ _) -> do
     modify (\s -> s{globalBindings = Map.insert name (Ctor con []) (globalBindings s)})
 loadTypeDecl (CoreTypeDecl _ _ _ (CoreTypeAlias _)) = pass
 
-evalIO :: Interpreter r => Value -> Eff r Value
-evalIO (IOAction io) = inject io
+evalIO :: Value -> Eff InterpreterEffects Value
+evalIO (IOAction io) = io
 evalIO other = pure other
 
 -- | Looks for a value Main.main in the bindings and runs it
-run :: (Interpreter r, QueryEffects r, Rock.Rock Elara.Query.Query :> r) => Eff r ()
-run = do
+run :: Interpreter r => Eff r ()
+run = inject runMain
+
+runMain :: Eff InterpreterEffects ()
+runMain = do
     mainModule <- Rock.fetch (Elara.Query.GetFinalisedCoreModule (ModuleName ("Main" :| [])))
     loadModule mainModule
     logDebug "Starting execution from Main.main"
