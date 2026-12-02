@@ -54,15 +54,15 @@ module Elara.Logging (
 ) where
 
 import Colog.Core.Action (LogAction (..), cmapM)
+import Control.Concurrent.MVar (withMVar)
 import Data.Time.Clock (UTCTime, getCurrentTime)
-import Effectful (Dispatch (..), DispatchOf, Eff, Effect, IOE, (:>))
-import Effectful.Dispatch.Dynamic (LocalEnv, interpret, localSeqUnlift, reinterpret, send)
+import Effectful (Dispatch (..), DispatchOf, Eff, Effect, IOE, Limit (..), Persistence (..), UnliftStrategy (..), withEffToIO, (:>))
+import Effectful.Dispatch.Static (SideEffects (..), StaticRep, evalStaticRep, getStaticRep, localStaticRep, unsafeEff_)
 import GHC.Exts
 import GHC.Stack (srcLocFile, srcLocStartLine)
 import GHC.TypeLits (KnownSymbol (..), symbolVal)
 
 import Data.Text qualified as T
-import Effectful.State.Static.Local qualified as S
 
 import Elara.Data.Pretty
 
@@ -187,9 +187,9 @@ filterByNamespace config (LogAction action) = LogAction $ \msg ->
      in when shouldLog $ action msg
 
 -- | Enrich ElaraMessage with timestamp
-enrichWithTime :: IOE :> r => LogAction (Eff r) ElaraMessage -> LogAction (Eff r) ElaraMessage
+enrichWithTime :: LogAction IO ElaraMessage -> LogAction IO ElaraMessage
 enrichWithTime = cmapM $ \msg -> do
-    time <- liftIO getCurrentTime
+    time <- getCurrentTime
     pure msg{emTime = Just time}
 
 {- | Format ElaraMessage to Doc Ann using co-log's cmap pattern
@@ -225,69 +225,154 @@ formatRichMessage config msg =
         indentedMsg = prefix <> hang (2 * emDepth msg) (emMessage msg)
      in timestampDoc <> levelDoc <> locDoc <> nsDoc <> indentedMsg
 
-data StructuredDebug :: Effect where
-    LogMsg :: CallStack -> LogLevel -> Doc Ann -> StructuredDebug m ()
-    LogMsgNS :: CallStack -> LogLevel -> [T.Text] -> Doc Ann -> StructuredDebug m ()
-    LogWith :: CallStack -> LogLevel -> Doc Ann -> m a -> StructuredDebug m a
-    LogWithNS :: CallStack -> LogLevel -> [T.Text] -> Doc Ann -> m a -> StructuredDebug m a
-    WithAppendedNamespace :: CallStack -> [T.Text] -> m a -> StructuredDebug m a
-    WithNewNamespace :: CallStack -> [T.Text] -> m a -> StructuredDebug m a
+{- | An effect for structured debug logging.
 
-type instance DispatchOf StructuredDebug = 'Dynamic
+This is designed in a slightly unusual way for performance reasons.
+Static so that a disabled call is a single read and branch, with no handler dispatch.
+-}
+data StructuredDebug :: Effect
 
+{- | We use a static dispatch so that when logging is disabled, there is minimal runtime cost.
+We say that the representation uses 'NoSideEffects' so that pure code can use 'ignoreStructuredDebug' without
+introducing unnecessary effects.
+This ends up needing some unsafe operations which are discussed in the documentation for 'logAt'
+-}
+type instance DispatchOf StructuredDebug = 'Static 'NoSideEffects
+
+-- | The underlying representation is a 'LogEnv' if logging is enabled, otherwise 'Nothing'
+newtype instance StaticRep StructuredDebug = Logger (Maybe LogEnv)
+
+-- | The data the logging operations have access to.
+data LogEnv = LogEnv
+    { leConfig :: !LogConfig
+    , leDepth :: !Int
+    -- ^ the current depth (for 'scopedAt') we're at
+    , leNamespace :: ![T.Text]
+    -- ^ the current namespace we're at
+    , leEmit :: !(ElaraMessage -> IO ())
+    -- ^ A handle of how to actually emit a message
+    }
+
+-- | Smart constructor for 'ElaraMessage' that checks 'showSourceLoc' automatically
+mkMessage :: LogEnv -> CallStack -> LogLevel -> [T.Text] -> Doc Ann -> ElaraMessage
+mkMessage env stack level names msg =
+    ElaraMessage
+        { emLevel = level
+        , emMessage = msg
+        , emNamespace = env.leNamespace <> names
+        , emDepth = env.leDepth
+        , emStack = if env.leConfig.showSourceLoc then Just stack else Nothing
+        , emTime = Nothing
+        }
+
+-- | The logger for a given level, if one is installed and configured to display at the level
+activeLogger :: StructuredDebug :> r => LogLevel -> Eff r (Maybe LogEnv)
+activeLogger level =
+    getStaticRep <&> \(Logger env) -> case env of
+        Just e | level >= e.leConfig.minLogLevel -> env
+        _ -> Nothing
+{-# INLINE activeLogger #-}
+
+{- | Emit a log message.
+*Implementation Detail*
+We use 'unsafeEff_' here to perform the underlying 'IO' action of 'leEmit'.
+This is safe because the only way to create an enabled 'LogEnv' (i.e. a 'Just') is by calling 'structuredDebugToLogWith',
+which has 'IOE' in its effect stack. Keep this in mind!!!
+-}
+logAt ::
+    StructuredDebug :> r =>
+    CallStack ->
+    -- | The level to log at
+    LogLevel ->
+    -- | The namespace to log at
+    [T.Text] ->
+    -- | The message to log
+    Doc Ann ->
+    Eff r ()
+logAt stack level names msg =
+    activeLogger level >>= \case
+        Just env -> unsafeEff_ (env.leEmit (mkMessage env stack level names msg))
+        Nothing -> pass
+{-# INLINE logAt #-}
+
+-- | Run an 'Eff' at a new logging depth, with the rest of the parameters being identical to that of 'logAt'
+scopedAt :: StructuredDebug :> r => CallStack -> LogLevel -> [T.Text] -> Doc Ann -> Eff r a -> Eff r a
+scopedAt stack level names msg act =
+    activeLogger level >>= \case
+        Nothing -> act
+        Just env -> do
+            -- emit the message
+            unsafeEff_ (env.leEmit (mkMessage env stack level names msg))
+
+            let incrementDepthAndPushNamespace l = l{leDepth = l.leDepth + 1, leNamespace = l.leNamespace <> names}
+
+            -- execute the action under a new logging environment
+            localStaticRep
+                (\(Logger e) -> Logger (fmap incrementDepthAndPushNamespace e))
+                act
+{-# INLINE scopedAt #-}
+
+-- | Run a logging 'Eff' with an updated 'leNamespace'
+withNamespaceAt :: StructuredDebug :> r => ([T.Text] -> [T.Text]) -> Eff r a -> Eff r a
+withNamespaceAt f =
+    localStaticRep
+        (\(Logger e) -> Logger (e <&> \l -> l{leNamespace = f l.leNamespace}))
+{-# INLINE withNamespaceAt #-}
+
+-- | Log a message, then run the action, 'logDebug' the result of the action, then return the result
 debugWithResult :: (StructuredDebug :> r, Pretty a) => Doc Ann -> Eff r a -> Eff r a
 debugWithResult msg act = withFrozenCallStack $ logDebugWith msg $ do
     res <- act
     logDebug ("Result: " <> pretty res)
     pure res
 
--- | Log a message at Debug level
+-- | Log a message at 'Debug' level
 logDebug :: HasCallStack => StructuredDebug :> r => Doc Ann -> Eff r ()
-logDebug = withFrozenCallStack $ send . LogMsg callStack Debug
+logDebug msg = withFrozenCallStack $ logAt callStack Debug [] msg
 
--- | Log a message at Info level
+-- | Log a message at 'Info' level
 logInfo :: HasCallStack => StructuredDebug :> r => Doc Ann -> Eff r ()
-logInfo = withFrozenCallStack $ send . LogMsg callStack Info
+logInfo msg = withFrozenCallStack $ logAt callStack Info [] msg
 
--- | Log a message at Warning level
+-- | Log a message at 'Warning' level
 logWarning :: HasCallStack => StructuredDebug :> r => Doc Ann -> Eff r ()
-logWarning = withFrozenCallStack $ send . LogMsg callStack Warning
+logWarning msg = withFrozenCallStack $ logAt callStack Warning [] msg
 
--- | Log a message at Error level
+-- | Log a message at 'Error' level
 logError :: HasCallStack => StructuredDebug :> r => Doc Ann -> Eff r ()
-logError = withFrozenCallStack $ send . LogMsg callStack Error
+logError msg = withFrozenCallStack $ logAt callStack Error [] msg
 
--- | Log a message at Debug level with namespace
+-- | Log a message at 'Debug' level with namespace
 logDebugNS :: HasCallStack => StructuredDebug :> r => [T.Text] -> Doc Ann -> Eff r ()
-logDebugNS ns = withFrozenCallStack $ send . LogMsgNS callStack Debug ns
+logDebugNS ns msg = withFrozenCallStack $ logAt callStack Debug ns msg
 
--- | Log a message at Info level with namespace
+-- | Log a message at 'Info' level with namespace
 logInfoNS :: HasCallStack => StructuredDebug :> r => [T.Text] -> Doc Ann -> Eff r ()
-logInfoNS ns = withFrozenCallStack $ send . LogMsgNS callStack Info ns
+logInfoNS ns msg = withFrozenCallStack $ logAt callStack Info ns msg
 
--- | Log a message at Warning level with namespace
+-- | Log a message at 'Warning' level with namespace
 logWarningNS :: HasCallStack => StructuredDebug :> r => [T.Text] -> Doc Ann -> Eff r ()
-logWarningNS ns = withFrozenCallStack $ send . LogMsgNS callStack Warning ns
+logWarningNS ns msg = withFrozenCallStack $ logAt callStack Warning ns msg
 
--- | Log a message at Error level with namespace
+-- | Log a message at 'Error' level with namespace
 logErrorNS :: HasCallStack => StructuredDebug :> r => [T.Text] -> Doc Ann -> Eff r ()
-logErrorNS ns = withFrozenCallStack $ send . LogMsgNS callStack Error ns
+logErrorNS ns msg = withFrozenCallStack $ logAt callStack Error ns msg
 
 -- | Execute an action with a debug log message showing entry/exit
 logDebugWith :: HasCallStack => StructuredDebug :> r => Doc Ann -> Eff r a -> Eff r a
-logDebugWith msg = withFrozenCallStack $ send . LogWith callStack Debug msg
+logDebugWith msg act = withFrozenCallStack $ scopedAt callStack Debug [] msg act
 
 -- | Execute an action with an info log message showing entry/exit
 logInfoWith :: HasCallStack => StructuredDebug :> r => Doc Ann -> Eff r a -> Eff r a
-logInfoWith msg = withFrozenCallStack $ send . LogWith callStack Info msg
+logInfoWith msg act = withFrozenCallStack $ scopedAt callStack Info [] msg act
 
 -- | Execute an action with a debug log message and namespace
 logDebugWithNS :: HasCallStack => StructuredDebug :> r => [T.Text] -> Doc Ann -> Eff r a -> Eff r a
-logDebugWithNS ns msg = withFrozenCallStack $ send . LogWithNS callStack Debug ns msg
+logDebugWithNS ns msg act = withFrozenCallStack $ scopedAt callStack Debug ns msg act
 
 -- | Execute an action with an info log message and namespace
 logInfoWithNS :: HasCallStack => StructuredDebug :> r => [T.Text] -> Doc Ann -> Eff r a -> Eff r a
-logInfoWithNS ns msg = withFrozenCallStack $ send . LogWithNS callStack Info ns msg
+logInfoWithNS ns msg act = withFrozenCallStack $ scopedAt callStack Info ns msg act
 
 {- | Set a namespace context for a block of code
 All log messages within this block will automatically include the namespace
@@ -300,124 +385,33 @@ withNamespace ["TypeInfer", "Unification"] $ do
     logInfo "Unification complete"
 @
 -}
-withNamespace :: HasCallStack => StructuredDebug :> r => [T.Text] -> Eff r a -> Eff r a
-withNamespace ns act = withFrozenCallStack $ send $ WithAppendedNamespace callStack ns act
+withNamespace :: StructuredDebug :> r => [T.Text] -> Eff r a -> Eff r a
+withNamespace ns = withNamespaceAt (<> ns)
 
 -- | Fully override the current namespace for a block of code. The provided namespace will replace any existing namespace context.
-withOverriddenNamespace :: HasCallStack => StructuredDebug :> r => [T.Text] -> Eff r a -> Eff r a
-withOverriddenNamespace ns act = withFrozenCallStack $ do
-    send $ WithNewNamespace callStack ns act
+withOverriddenNamespace :: StructuredDebug :> r => [T.Text] -> Eff r a -> Eff r a
+withOverriddenNamespace ns = withNamespaceAt (const ns)
 
 -- | Build a co-log LogAction that applies configuration-based filtering and formatting
-buildLogAction :: forall r. (IOE :> r, Log.Log (Doc Ann) :> r) => LogConfig -> LogAction (Eff r) ElaraMessage
-buildLogAction config =
-    let
-        -- Start with the base action that logs the formatted message
-        baseAction = LogAction $ \msg ->
-            Log.logMsg (formatRichMessage config msg)
+buildLogAction :: LogConfig -> (Doc Ann -> IO ()) -> LogAction IO ElaraMessage
+buildLogAction config out =
+    let baseAction = LogAction $ out . formatRichMessage config
+        enriched = if config.showTimestamps then enrichWithTime baseAction else baseAction
+     in filterByLevel config $ filterByNamespace config enriched
 
-        -- Apply enrichment if timestamps are enabled
-        enriched =
-            if config.showTimestamps
-                then enrichWithTime baseAction
-                else baseAction
-
-        -- Apply filters using co-log's composable pattern
-        filtered =
-            filterByLevel config $
-                filterByNamespace config enriched
-     in
-        filtered
-
-structuredDebugToLog :: forall r a. (HasCallStack, IOE :> r) => Log.Log (Doc Ann) :> r => Eff (StructuredDebug : r) a -> Eff r a
+structuredDebugToLog :: (HasCallStack, IOE :> r, Log.Log (Doc Ann) :> r) => Eff (StructuredDebug : r) a -> Eff r a
 structuredDebugToLog = structuredDebugToLogWith defaultLogConfig
 
--- | Interpret StructuredDebug using co-log's RichMessage pattern
-structuredDebugToLogWith :: forall r a. (HasCallStack, IOE :> r) => LogConfig -> Log.Log (Doc Ann) :> r => Eff (StructuredDebug : r) a -> Eff r a
-structuredDebugToLogWith config = reinterpret @_ (S.evalState ([] :: [T.Text]) . S.evalState (0 :: Int)) $ \env -> \case
-    LogMsg stack level msg -> logMessage stack level [] msg
-    LogMsgNS stack level names msg -> logMessage stack level names msg
-    LogWith stack level msg act -> logWithScope env stack level [] msg act
-    LogWithNS stack level names msg act -> logWithScope env stack level names msg act
-    -- Namespace context operation
-    WithAppendedNamespace _stack names act -> withNamespaceHelper env names act False
-    WithNewNamespace _stack names act -> withNamespaceHelper env names act True
-  where
-    -- Get the co-log LogAction with all filters and enrichments applied
-    logAction :: LogAction (Eff (S.State Int : S.State [T.Text] : r)) ElaraMessage
-    logAction = buildLogAction config
+-- | Interpret StructuredDebug by sending messages that pass the configured filters to the co-log 'Log.Log' effect. Safe to use from multiple threads; each message is written atomically.
+structuredDebugToLogWith :: (HasCallStack, IOE :> r, Log.Log (Doc Ann) :> r) => LogConfig -> Eff (StructuredDebug : r) a -> Eff r a
+structuredDebugToLogWith config act = withEffToIO (ConcUnlift Persistent Unlimited) $ \unlift -> do
+    lock <- newMVar ()
+    let LogAction emit = buildLogAction config (\doc -> withMVar lock (\_ -> unlift (Log.logMsg doc)))
+    unlift $ evalStaticRep (Logger (Just LogEnv{leConfig = config, leDepth = 0, leNamespace = [], leEmit = emit})) act
 
-    -- Helper to create and log an ElaraMessage
-    logMessage :: CallStack -> LogLevel -> [T.Text] -> Doc Ann -> Eff (S.State Int : S.State [T.Text] : r) ()
-    logMessage stack level names msg = do
-        depth <- S.get @Int
-        ns <- S.get @[T.Text]
-        let fullNs = ns <> names
-            elaraMsg =
-                ElaraMessage
-                    { emLevel = level
-                    , emMessage = msg
-                    , emNamespace = fullNs
-                    , emDepth = depth
-                    , emStack = if config.showSourceLoc then Just stack else Nothing
-                    , emTime = Nothing -- Will be enriched by LogAction if needed
-                    }
-        -- Use co-log's LogAction to handle filtering, enrichment, and formatting
-        unLogAction logAction elaraMsg
-
-    -- Helper for scoped logging with indentation
-    logWithScope :: LocalEnv localEs (S.State Int : S.State [T.Text] : r) -> CallStack -> LogLevel -> [T.Text] -> Doc Ann -> Eff localEs b -> Eff (S.State Int : S.State [T.Text] : r) b
-    logWithScope env stack level names msg act = do
-        depth <- S.get @Int
-        ns <- S.get @[T.Text]
-        let fullNs = ns <> names
-            elaraMsg =
-                ElaraMessage
-                    { emLevel = level
-                    , emMessage = msg
-                    , emNamespace = fullNs
-                    , emDepth = depth
-                    , emStack = if showSourceLoc config then Just stack else Nothing
-                    , emTime = Nothing
-                    }
-        -- Log the entry message
-        unLogAction logAction elaraMsg
-        -- Increase depth and update namespace for nested logs
-        S.put (depth + 1)
-        S.put fullNs
-        res <- localSeqUnlift env $ \unlift -> unlift act
-        -- Restore depth and namespace
-        S.put depth
-        S.put ns
-        pure res
-
-    -- Helper for namespace context
-    withNamespaceHelper ::
-        LocalEnv localEs (S.State Int : S.State [T.Text] : r) ->
-        [T.Text] ->
-        Eff localEs b ->
-        Bool ->
-        Eff (S.State Int : S.State [T.Text] : r) b
-    withNamespaceHelper env names act override = do
-        ns <- S.get @[T.Text]
-        let fullNs = if override then names else ns <> names
-        S.put fullNs
-        res <- localSeqUnlift env $ \unlift -> unlift act
-        S.put ns
-        pure res
-
-    -- Extract the action from LogAction
-    unLogAction :: LogAction (Eff (S.State Int : S.State [T.Text] : r)) ElaraMessage -> ElaraMessage -> Eff (S.State Int : S.State [T.Text] : r) ()
-    unLogAction (LogAction action) = action
-
+-- | Interpret StructuredDebug by discarding every message
 ignoreStructuredDebug :: Eff (StructuredDebug : r) a -> Eff r a
-ignoreStructuredDebug = interpret $ \env -> \case
-    LogMsg{} -> pass
-    LogMsgNS{} -> pass
-    LogWith _ _ _ act -> localSeqUnlift env $ \unlift -> unlift act
-    LogWithNS _ _ _ _ act -> localSeqUnlift env $ \unlift -> unlift act
-    WithAppendedNamespace _ _ act -> localSeqUnlift env $ \unlift -> unlift act
-    WithNewNamespace _ _ act -> localSeqUnlift env $ \unlift -> unlift act
+ignoreStructuredDebug = evalStaticRep (Logger Nothing)
 
 {- | Inspired by https://x.com/Quelklef/status/1860188828876583146 !
 A recursive, pure function, which can be traced with a monadic effect.
@@ -443,7 +437,7 @@ traceFn ::
 traceFn (TraceableFn f) a = withFrozenCallStack $ do
     let stack = callStack
     let p = symbolVal (Proxy @name)
-    res <- send $ LogWith stack Debug (pretty p <> ":" <+> pretty a) $ do
+    res <- scopedAt stack Debug [] (pretty p <> ":" <+> pretty a) $ do
         f (traceFn @name (TraceableFn f)) a
-    send $ LogMsg callStack Debug (pretty res)
+    logAt callStack Debug [] (pretty res)
     pure res
