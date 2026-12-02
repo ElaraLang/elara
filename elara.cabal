@@ -322,7 +322,7 @@ executable elara
       base hiding (Prelude)
   default-language: GHC2024
   if !arch(wasm32)
-    ghc-options: -threaded -rtsopts -with-rtsopts=-N
+    ghc-options: -threaded -rtsopts "-with-rtsopts=-N -A32m -qn2"
 
 test-suite elara-grammar
   type: exitcode-stdio-1.0
@@ -361,7 +361,7 @@ test-suite elara-grammar
   if arch(wasm32)
     buildable: False
   if !arch(wasm32)
-    ghc-options: -threaded -rtsopts -with-rtsopts=-N
+    ghc-options: -threaded -rtsopts "-with-rtsopts=-N -A32m -qn2"
 
 test-suite elara-test
   type: exitcode-stdio-1.0
@@ -438,4 +438,4 @@ test-suite elara-test
       base hiding (Prelude)
   default-language: GHC2024
   if !arch(wasm32)
-    ghc-options: -threaded -rtsopts -with-rtsopts=-N
+    ghc-options: -threaded -rtsopts "-with-rtsopts=-N -A32m -qn2"

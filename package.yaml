@@ -107,7 +107,7 @@ executables:
         ghc-options:
           - '-threaded'
           - '-rtsopts'
-          - '-with-rtsopts=-N'
+          - '"-with-rtsopts=-N -A32m -qn2"'
 internal-libraries:
   arbitrary:
     source-dirs: test-lib
@@ -153,7 +153,7 @@ tests:
         ghc-options:
           - '-threaded'
           - '-rtsopts'
-          - '-with-rtsopts=-N'
+          - '"-with-rtsopts=-N -A32m -qn2"'
   elara-grammar:
     main: Conformance.hs
     source-dirs: editors/textmate
@@ -177,4 +177,4 @@ tests:
         ghc-options:
           - '-threaded'
           - '-rtsopts'
-          - '-with-rtsopts=-N'
+          - '"-with-rtsopts=-N -A32m -qn2"'
