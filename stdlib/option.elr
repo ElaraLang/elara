@@ -8,3 +8,15 @@ let isSome opt =
     match opt with
         Some _ -> True
         None -> False
+
+def (??) : Option a -> a -> a
+let (??) option default =
+    match option with
+        None -> default
+        Some x -> x
+
+def map : (a -> b) -> Option a -> Option b
+let map f option =
+    match option with
+        None -> None
+        Some x -> Some (f x)
