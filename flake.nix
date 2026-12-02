@@ -56,6 +56,7 @@
           };
           project = import ./nix/project.nix { inherit pkgs; };
           flake = project.flake { crossPlatforms = p: [ p.wasi32 ]; };
+          profiled = project.appendModule { modules = [ { enableLibraryProfiling = true; } ]; };
           exes = p: p.hsPkgs.elara.components.exes;
           inherit (exes project) elara;
           elara-wasm = import ./nix/wasm.nix {
@@ -76,6 +77,8 @@
               # (re)install the pre-commit hook
               shellHook = (old.shellHook or "") + config.pre-commit.installationScript;
             });
+            # profiling devshell
+            profiling = (profiled.flake { }).devShells.default;
             wasm = project.projectCross.wasi32.shellFor {
               withHoogle = false;
               # cabal builds build-tool-depends (i.e. alex) with the native ghc on PATH
