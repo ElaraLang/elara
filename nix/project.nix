@@ -46,6 +46,10 @@ pkgs.haskell-nix.cabalProject' (
       )
       (
         { pkgs, lib, ... }:
+        lib.mkIf pkgs.stdenv.hostPlatform.isMusl (import ./release.nix { inherit lib; })
+      )
+      (
+        { pkgs, lib, ... }:
         lib.mkIf pkgs.stdenv.hostPlatform.isMusl {
           # for static builds
           packages.elara.components.exes.elara.configureFlags =

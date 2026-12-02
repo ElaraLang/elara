@@ -4,6 +4,7 @@
 { project }:
 (project.appendModule {
   modules = [
+    ./release.nix
     (
       { pkgs, ... }:
       let
@@ -15,10 +16,13 @@
       in
       {
         packages.elara.components.exes.elara = {
-          configureFlags = map (d: "--extra-lib-dirs=${d}") [
-            gmp
-            "${ncurses}/lib"
-          ];
+          configureFlags =
+            map (d: "--extra-lib-dirs=${d}") [
+              gmp
+              "${ncurses}/lib"
+            ]
+            # remove the exported symbol table to save some binary space
+            ++ [ "--ghc-option=-optl-Wl,-no_exported_symbols" ];
           # replace libiconv and libffi's nix paths with default macos ones
           postInstall = ''
             exe=$out/bin/elara
@@ -31,6 +35,8 @@
               esac
               install_name_tool -change $lib /usr/lib/$system $exe
             done
+            # strip extra symbols
+            $STRIP $exe
           '';
         };
       }
