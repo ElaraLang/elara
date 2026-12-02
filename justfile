@@ -1,4 +1,4 @@
-ghc_flags := '--ghc-options=-O0'
+ghc_flags := '--ghc-options=-O1' # todo create separate dev and release options?
 
 [private]
 default:
