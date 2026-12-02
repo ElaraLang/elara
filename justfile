@@ -28,6 +28,11 @@ test *args:
 run file target='interp':
     cabal run {{ ghc_flags }} elara -- run {{ file }} --target {{ target }}
 
+# Run a profiled interpreter run of a given Elara file, writing to `elara.prof`
+# Must be run inside `nix develop .#profiling`
+profile file *args:
+    cabal run --builddir=dist-profile --enable-profiling --profiling-detail=late {{ ghc_flags }} elara -- run {{ file }} {{ args }} +RTS -p -RTS
+
 # Move to the newest haskell.nix and the newest Hackage snapshot it knows about
 bump-index-state:
     #!/usr/bin/env bash
