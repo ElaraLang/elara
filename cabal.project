@@ -46,7 +46,7 @@ package elara
 -- the hackage snapshot to solve dependencies against
 -- bump it to upgrade dependencies, with `just bump-index-state`
 -- DO NOT REMOVE! haskell.nix starts doing very strange things without this, including trying to build nix from source!!!!
-index-state: 2026-11-28T03:00:48Z
+index-state: 2026-12-05T00:48:11Z
 
 if arch(wasm32)
   -- Template Haskell on wasm loads dependencies as shared libraries
